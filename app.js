@@ -1,0 +1,937 @@
+(() => {
+  "use strict";
+
+  const data = window.SCHEDULE_DATA;
+  if (!data) {
+    throw new Error("课程数据未能载入。");
+  }
+
+  const circledNumbers = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫"];
+  const state = {
+    selectedWeek: 1,
+    detailsExpanded: false,
+    view: "grid",
+    activeFullscreenPanel: null,
+    fullscreenTrigger: null,
+    fullscreenIsNative: false,
+    lastWheelSwitch: 0,
+  };
+  let touchGesture = null;
+
+  const weekStartDate = parseWeekOneDate(data.dateConfig);
+  const periodByNumber = new Map(data.periods.map((period) => [period.number, period]));
+  const searchIndex = new Map(
+    data.courses.map((course) => [course.id, createCourseSearchIndex(course)]),
+  );
+
+  function createElement(tag, className, text) {
+    const element = document.createElement(tag);
+    if (className) {
+      element.className = className;
+    }
+    if (text !== undefined) {
+      element.textContent = text;
+    }
+    return element;
+  }
+
+  function padTwo(value) {
+    return String(value).padStart(2, "0");
+  }
+
+  function parseWeekOneDate(config) {
+    if (!config.weekOneDate || !/^\d{1,2}-\d{1,2}$/.test(config.weekOneDate)) {
+      return null;
+    }
+
+    const [month, day] = config.weekOneDate.split("-").map(Number);
+    const date = new Date(config.semesterYear, month - 1, day);
+    date.setHours(0, 0, 0, 0);
+    if (date.getMonth() !== month - 1 || date.getDate() !== day) {
+      return null;
+    }
+    return date;
+  }
+
+  function calendarDayNumber(date) {
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
+  }
+
+  function getCurrentWeek() {
+    if (!weekStartDate) {
+      return 1;
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const elapsedDays = calendarDayNumber(today) - calendarDayNumber(weekStartDate);
+    if (elapsedDays < 0) {
+      return 1;
+    }
+
+    const week = Math.floor(elapsedDays / 7) + 1;
+    return week >= 1 && week <= data.dateConfig.weekCount ? week : 1;
+  }
+
+  function getDateForWeekDay(week, dayIndex) {
+    if (!weekStartDate) {
+      return "";
+    }
+
+    const date = new Date(
+      weekStartDate.getFullYear(),
+      weekStartDate.getMonth(),
+      weekStartDate.getDate() + (week - 1) * 7 + dayIndex - 1,
+    );
+    return `${padTwo(date.getMonth() + 1)}-${padTwo(date.getDate())}`;
+  }
+
+  function formatRule(rule) {
+    return rule.label ? `${rule.label}：${rule.text}` : rule.text;
+  }
+
+  function formatSlot(slot) {
+    const day = data.days[slot.day - 1].full;
+    const periods = slot.start === slot.end ? `${slot.start}节` : `${slot.start}-${slot.end}节`;
+    return `${day} ${periods}${slot.session ? `（${slot.session}）` : ""}`;
+  }
+
+  function formatTimeRange(startPeriod, endPeriod) {
+    const start = periodByNumber.get(startPeriod)?.start || "";
+    const end = periodByNumber.get(endPeriod)?.end || "";
+    return start && end ? `${start}-${end}` : "";
+  }
+
+  function uniqueRules(rules) {
+    const seen = new Set();
+    return rules.filter((rule) => {
+      const key = `${rule.label}|${rule.text}`;
+      if (seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
+  }
+
+  function createCourseSearchIndex(course) {
+    const pieces = [
+      course.name,
+      course.category,
+      course.subcategory,
+      course.attribute,
+      course.status,
+      `第${course.offerings.length > 1 ? "多" : "一"}种安排`,
+    ];
+
+    course.offerings.forEach((offering) => {
+      pieces.push(offering.weekText, offering.candidateLabel, offering.timeNote || "");
+      offering.locations.forEach((rule) => pieces.push(formatRule(rule)));
+      offering.teachers.forEach((rule) => pieces.push(formatRule(rule)));
+      offering.slots.forEach((slot) => {
+        pieces.push(formatSlot(slot));
+        pieces.push(formatTimeRange(slot.start, slot.end));
+        for (let number = slot.start; number <= slot.end; number += 1) {
+          const period = periodByNumber.get(number);
+          if (period) {
+            pieces.push(period.start, period.end);
+          }
+        }
+      });
+    });
+
+    return pieces.join(" ").toLowerCase();
+  }
+
+  function isOfferingActive(offering, week) {
+    if (!offering.weekRanges.length) {
+      return true;
+    }
+
+    return offering.weekRanges.some(([start, end]) => week >= start && week <= end);
+  }
+
+  function renderWeekPickers() {
+    document.querySelectorAll("[data-week-picker]").forEach((picker) => {
+      picker.replaceChildren();
+      for (let week = 1; week <= data.dateConfig.weekCount; week += 1) {
+        const button = createElement("button", "week-button", String(week));
+        button.type = "button";
+        button.dataset.week = String(week);
+        button.setAttribute("aria-label", `第 ${week} 周`);
+        picker.append(button);
+      }
+    });
+  }
+
+  function updateWeekControls() {
+    document.querySelectorAll("[data-week-picker] button").forEach((button) => {
+      const isSelected = Number(button.dataset.week) === state.selectedWeek;
+      button.classList.toggle("is-active", isSelected);
+      button.setAttribute("aria-pressed", String(isSelected));
+    });
+
+    document.querySelectorAll("[data-week-label]").forEach((label) => {
+      label.textContent = `第 ${state.selectedWeek} 周`;
+    });
+
+    document.querySelectorAll("[data-current-week]").forEach((button) => {
+      button.hidden = !weekStartDate;
+    });
+  }
+
+  function setWeek(week) {
+    state.selectedWeek = Math.min(Math.max(Number(week) || 1, 1), data.dateConfig.weekCount);
+    updateWeekControls();
+    renderFormalSchedule();
+    renderPlannedSchedule();
+    fitActiveFullscreen();
+  }
+
+  function isMobileLayout() {
+    return window.matchMedia("(max-width: 680px)").matches;
+  }
+
+  function fitFullscreenTable(panel) {
+    if (!panel?.classList.contains("is-fullscreen")) {
+      return;
+    }
+
+    const scroller = panel.querySelector(".schedule-scroller");
+    const table = scroller?.querySelector(".schedule-grid");
+    if (!scroller || !table) {
+      return;
+    }
+
+    table.style.zoom = "";
+    if (isMobileLayout()) {
+      scroller.scrollTop = 0;
+      return;
+    }
+
+    const availableWidth = Math.max(1, scroller.clientWidth - 2);
+    const availableHeight = Math.max(1, scroller.clientHeight - 2);
+    const tableRect = table.getBoundingClientRect();
+    const naturalWidth = Math.max(1, table.scrollWidth, tableRect.width);
+    const naturalHeight = Math.max(1, table.scrollHeight, tableRect.height);
+    const scaleX = availableWidth / naturalWidth;
+    const scaleY = availableHeight / naturalHeight;
+    const scale = Math.min(1, scaleX, scaleY);
+    table.style.zoom = String(Math.max(0.4, scale));
+  }
+
+  function fitActiveFullscreen() {
+    const panel = state.activeFullscreenPanel;
+    if (!panel) {
+      return;
+    }
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => fitFullscreenTable(panel));
+    });
+  }
+
+  function updateFullscreenButtons() {
+    document.querySelectorAll("[data-fullscreen-toggle]").forEach((button) => {
+      const panel = button.closest(".module-panel");
+      const isActive = panel === state.activeFullscreenPanel;
+      button.textContent = isActive ? "退出全屏" : "全屏模式";
+      button.setAttribute("aria-pressed", String(isActive));
+    });
+  }
+
+  function cleanupFullscreenState() {
+    const panel = state.activeFullscreenPanel;
+    if (panel) {
+      panel.classList.remove("is-fullscreen");
+      const table = panel.querySelector(".schedule-grid");
+      if (table) {
+        table.style.zoom = "";
+      }
+    }
+    document.body.classList.remove("has-fullscreen");
+    state.activeFullscreenPanel = null;
+    state.fullscreenIsNative = false;
+    updateFullscreenButtons();
+    state.fullscreenTrigger?.focus();
+    state.fullscreenTrigger = null;
+  }
+
+  async function exitScheduleFullscreen() {
+    const wasNative = state.fullscreenIsNative;
+    cleanupFullscreenState();
+    if (wasNative && document.fullscreenElement && document.exitFullscreen) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // 浏览器可能已自行退出全屏。
+      }
+    }
+  }
+
+  async function enterScheduleFullscreen(panel, trigger) {
+    if (state.activeFullscreenPanel) {
+      await exitScheduleFullscreen();
+    }
+
+    state.activeFullscreenPanel = panel;
+    state.fullscreenTrigger = trigger;
+    state.fullscreenIsNative = false;
+    panel.classList.add("is-fullscreen");
+    document.body.classList.add("has-fullscreen");
+    updateFullscreenButtons();
+    fitActiveFullscreen();
+
+    if (panel.requestFullscreen) {
+      try {
+        await panel.requestFullscreen({ navigationUI: "hide" });
+        state.fullscreenIsNative = true;
+        fitActiveFullscreen();
+      } catch {
+        // iOS Safari 等环境使用页面内全屏样式作为后备。
+      }
+    }
+  }
+
+  function handleFullscreenChange() {
+    if (!document.fullscreenElement && state.activeFullscreenPanel && state.fullscreenIsNative) {
+      cleanupFullscreenState();
+    }
+  }
+
+  function handleFullscreenWheel(event) {
+    const panel = event.currentTarget;
+    if (state.activeFullscreenPanel !== panel || isMobileLayout()) {
+      return;
+    }
+
+    event.preventDefault();
+    const now = Date.now();
+    if (now - state.lastWheelSwitch < 230) {
+      return;
+    }
+
+    const delta =
+      Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    if (Math.abs(delta) < 2) {
+      return;
+    }
+
+    state.lastWheelSwitch = now;
+    setWeek(state.selectedWeek + (delta > 0 ? 1 : -1));
+  }
+
+  function handleFullscreenTouchStart(event) {
+    const panel = event.currentTarget;
+    if (state.activeFullscreenPanel !== panel || event.touches.length !== 1) {
+      touchGesture = null;
+      return;
+    }
+
+    const touch = event.touches[0];
+    touchGesture = {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      deltaX: 0,
+      axis: null,
+    };
+  }
+
+  function handleFullscreenTouchMove(event) {
+    const panel = event.currentTarget;
+    if (state.activeFullscreenPanel !== panel || !touchGesture || event.touches.length !== 1) {
+      return;
+    }
+
+    const touch = event.touches[0];
+    const deltaX = touch.clientX - touchGesture.startX;
+    const deltaY = touch.clientY - touchGesture.startY;
+    touchGesture.deltaX = deltaX;
+
+    if (!touchGesture.axis && Math.max(Math.abs(deltaX), Math.abs(deltaY)) > 9) {
+      touchGesture.axis = Math.abs(deltaX) > Math.abs(deltaY) * 1.15 ? "horizontal" : "vertical";
+    }
+
+    if (touchGesture.axis === "horizontal") {
+      event.preventDefault();
+    }
+  }
+
+  function handleFullscreenTouchEnd(event) {
+    const panel = event.currentTarget;
+    if (state.activeFullscreenPanel !== panel || !touchGesture) {
+      return;
+    }
+
+    if (touchGesture.axis === "horizontal" && Math.abs(touchGesture.deltaX) >= 45) {
+      setWeek(state.selectedWeek + (touchGesture.deltaX < 0 ? 1 : -1));
+    }
+    touchGesture = null;
+  }
+
+  function createScheduleTable() {
+    const table = createElement("table", "schedule-grid");
+    const caption = createElement("caption", "visually-hidden", "每周课程表");
+    table.append(caption);
+
+    const head = document.createElement("thead");
+    const dayRow = document.createElement("tr");
+    const corner = createElement("th", "corner-heading", "节次");
+    corner.rowSpan = 2;
+    corner.scope = "col";
+    dayRow.append(corner);
+
+    data.days.forEach((day) => {
+      const heading = createElement("th", "day-heading", day.short);
+      heading.scope = "col";
+      dayRow.append(heading);
+    });
+
+    const dateRow = document.createElement("tr");
+    data.days.forEach((day) => {
+      const dateHeading = createElement(
+        "th",
+        "date-heading",
+        getDateForWeekDay(state.selectedWeek, day.index),
+      );
+      dateHeading.scope = "col";
+      dateRow.append(dateHeading);
+    });
+
+    head.append(dayRow, dateRow);
+    table.append(head);
+    return table;
+  }
+
+  function createPeriodHeading(period) {
+    const heading = createElement("th", "period-heading");
+    heading.scope = "row";
+    heading.append(
+      createElement("span", "period-number", circledNumbers[period.number - 1]),
+      createElement("span", "period-time", `${period.start}-${period.end}`),
+    );
+    return heading;
+  }
+
+  function renderFormalSchedule() {
+    const container = document.getElementById("formal-table");
+    const table = createScheduleTable();
+    const body = document.createElement("tbody");
+
+    data.periods.forEach((period) => {
+      const row = document.createElement("tr");
+      row.append(createPeriodHeading(period));
+      data.days.forEach(() => {
+        const cell = createElement("td", "empty-schedule-cell");
+        cell.setAttribute("aria-hidden", "true");
+        row.append(cell);
+      });
+      body.append(row);
+    });
+
+    table.append(body);
+    container.replaceChildren(table);
+  }
+
+  function collectScheduleGroups(week) {
+    const groups = new Map();
+
+    data.courses.forEach((course) => {
+      course.offerings.forEach((offering) => {
+        if (!isOfferingActive(offering, week)) {
+          return;
+        }
+
+        offering.slots.forEach((slot) => {
+          const key = `${slot.day}-${slot.start}-${slot.end}`;
+          if (!groups.has(key)) {
+            groups.set(key, { slot, entries: [] });
+          }
+          groups.get(key).entries.push({ course, offering, slot });
+        });
+      });
+    });
+
+    return groups;
+  }
+
+  function createRuleLines(rules, className) {
+    const container = createElement("div", className);
+    rules.forEach((rule) => {
+      container.append(createElement("p", "", formatRule(rule)));
+    });
+    return container;
+  }
+
+  function createCourseCard(course, offering, options = {}) {
+    const card = createElement("article", `course-card color-${course.color}`);
+    card.dataset.courseId = course.id;
+
+    const topLine = createElement("div", "course-card-topline");
+    if (offering.candidateLabel) {
+      topLine.append(createElement("span", "candidate-badge", offering.candidateLabel));
+    }
+    if (offering.slot?.session) {
+      topLine.append(createElement("span", "session-badge", offering.slot.session));
+    }
+    if (topLine.childElementCount) {
+      card.append(topLine);
+    }
+
+    card.append(createElement("h3", "course-card-title", course.name));
+    card.append(createRuleLines(offering.locations, "course-location-list"));
+
+    const details = document.createElement("details");
+    details.className = "course-details";
+    details.open = state.detailsExpanded;
+    const summary = createElement("summary", "", "查看周次与教师");
+    details.append(summary);
+
+    const detailBody = createElement("div", "course-detail-body");
+    const weekRow = createElement("p", "course-detail-row");
+    weekRow.append(
+      createElement("span", "detail-label", "周次"),
+      createElement("span", "detail-value", offering.weekText),
+    );
+    detailBody.append(weekRow);
+
+    offering.teachers.forEach((teacher) => {
+      const teacherRow = createElement("p", "course-detail-row");
+      teacherRow.append(
+        createElement("span", "detail-label", teacher.label || "教师"),
+        createElement("span", "detail-value", teacher.text),
+      );
+      detailBody.append(teacherRow);
+    });
+
+    if (offering.timeNote) {
+      const timeRow = createElement("p", "course-detail-row");
+      timeRow.append(
+        createElement("span", "detail-label", "时间"),
+        createElement("span", "detail-value", offering.timeNote),
+      );
+      detailBody.append(timeRow);
+    }
+
+    details.append(detailBody);
+    card.append(details);
+
+    if (options.unplaced) {
+      card.classList.add("course-card-unplaced");
+    }
+    return card;
+  }
+
+  function renderPlannedSchedule() {
+    const container = document.getElementById("plan-table");
+    const table = createScheduleTable();
+    const body = document.createElement("tbody");
+    const groups = collectScheduleGroups(state.selectedWeek);
+    const occupied = new Set();
+    const starts = new Map();
+
+    groups.forEach((group, key) => {
+      const startKey = `${group.slot.day}-${group.slot.start}`;
+      if (!starts.has(startKey)) {
+        starts.set(startKey, []);
+      }
+      starts.get(startKey).push({ ...group, key });
+    });
+
+    data.periods.forEach((period) => {
+      const row = document.createElement("tr");
+      row.append(createPeriodHeading(period));
+
+      data.days.forEach((day) => {
+        const occupancyKey = `${day.index}-${period.number}`;
+        if (occupied.has(occupancyKey)) {
+          return;
+        }
+
+        const matchingGroups = starts.get(`${day.index}-${period.number}`) || [];
+        if (matchingGroups.length) {
+          const group = matchingGroups[0];
+          const rowSpan = group.slot.end - group.slot.start + 1;
+          const cell = createElement("td", "course-schedule-cell");
+          cell.rowSpan = rowSpan;
+          cell.dataset.day = data.days[day.index - 1].full;
+          cell.dataset.periods =
+            group.slot.start === group.slot.end
+              ? `${group.slot.start}节`
+              : `${group.slot.start}-${group.slot.end}节`;
+
+          const stack = createElement("div", "course-card-stack");
+          group.entries.forEach(({ course, offering, slot }) => {
+            stack.append(createCourseCard(course, { ...offering, slot }));
+          });
+          cell.append(stack);
+          row.append(cell);
+
+          for (let offset = 1; offset < rowSpan; offset += 1) {
+            occupied.add(`${day.index}-${period.number + offset}`);
+          }
+        } else {
+          const cell = createElement("td", "empty-schedule-cell");
+          cell.setAttribute("aria-hidden", "true");
+          row.append(cell);
+        }
+      });
+
+      body.append(row);
+    });
+
+    table.append(body);
+    container.replaceChildren(table);
+    renderUnplacedCourses();
+  }
+
+  function renderUnplacedCourses() {
+    const container = document.getElementById("unplaced-courses");
+    container.replaceChildren();
+
+    data.courses.forEach((course) => {
+      const activeOfferings = course.offerings.filter(
+        (offering) => isOfferingActive(offering, state.selectedWeek) && offering.slots.length === 0,
+      );
+      if (!activeOfferings.length) {
+        return;
+      }
+
+      const card = createElement("article", `unplaced-card color-${course.color}`);
+      const headingRow = createElement("div", "unplaced-heading");
+      headingRow.append(
+        createElement("h4", "", course.name),
+        createElement("span", "status-badge", course.status),
+      );
+      card.append(headingRow);
+
+      activeOfferings.forEach((offering, index) => {
+        if (index > 0) {
+          card.append(createElement("div", "offering-divider"));
+        }
+        if (offering.candidateLabel) {
+          card.append(createElement("span", "candidate-badge", offering.candidateLabel));
+        }
+        card.append(createRuleLines(offering.locations, "course-location-list"));
+
+        const details = document.createElement("details");
+        details.className = "course-details";
+        details.open = state.detailsExpanded;
+        details.append(createElement("summary", "", "查看周次与教师"));
+
+        const detailBody = createElement("div", "course-detail-body");
+        const weekRow = createElement("p", "course-detail-row");
+        weekRow.append(
+          createElement("span", "detail-label", "周次"),
+          createElement("span", "detail-value", offering.weekText),
+        );
+        detailBody.append(weekRow);
+        offering.teachers.forEach((teacher) => {
+          const row = createElement("p", "course-detail-row");
+          row.append(
+            createElement("span", "detail-label", teacher.label || "教师"),
+            createElement("span", "detail-value", teacher.text),
+          );
+          detailBody.append(row);
+        });
+        if (offering.timeNote) {
+          const row = createElement("p", "course-detail-row");
+          row.append(
+            createElement("span", "detail-label", "时间"),
+            createElement("span", "detail-value", offering.timeNote),
+          );
+          detailBody.append(row);
+        }
+        details.append(detailBody);
+        card.append(details);
+      });
+
+      container.append(card);
+    });
+  }
+
+  function renderPriority() {
+    const list = document.getElementById("priority-list");
+    list.replaceChildren();
+
+    data.selectionPriority.forEach((priority) => {
+      const item = document.createElement("li");
+      item.append(createElement("span", "priority-title", priority.title));
+      if (priority.items.length) {
+        const nested = document.createElement("ol");
+        priority.items.forEach((name) => {
+          nested.append(createElement("li", "", name));
+        });
+        item.append(nested);
+      }
+      list.append(item);
+    });
+
+    document.getElementById("priority-note").textContent = data.priorityNote;
+  }
+
+  function aggregateRules(offerings, fieldName) {
+    return uniqueRules(offerings.flatMap((offering) => offering[fieldName]));
+  }
+
+  function getCourseTimeLines(offerings) {
+    const lines = [];
+    offerings.forEach((offering) => {
+      if (offering.slots.length) {
+        offering.slots.forEach((slot) => lines.push(formatSlot(slot)));
+      } else if (offering.timeNote) {
+        lines.push(offering.timeNote);
+      } else {
+        lines.push("文件中未注明");
+      }
+    });
+    return [...new Set(lines)];
+  }
+
+  function createDefinitionRow(label, lines) {
+    const row = createElement("div", "definition-row");
+    row.append(
+      createElement("dt", "", label),
+      createElement("dd", "", lines.length ? lines.join("；") : "文件中未注明"),
+    );
+    return row;
+  }
+
+  function createCourseListCard(course) {
+    const card = createElement("article", `course-list-card color-${course.color}`);
+    card.dataset.courseId = course.id;
+    card.dataset.search = searchIndex.get(course.id);
+
+    const header = createElement("div", "course-list-card-header");
+    header.append(
+      createElement("h4", "", course.name),
+      createElement("span", "status-badge", course.status),
+    );
+    card.append(header);
+
+    const definitions = document.createElement("dl");
+    definitions.className = "course-definitions";
+    definitions.append(
+      createDefinitionRow("属性", [course.attribute]),
+      createDefinitionRow("时间", getCourseTimeLines(course.offerings)),
+      createDefinitionRow(
+        "地点",
+        aggregateRules(course.offerings, "locations").map(formatRule),
+      ),
+      createDefinitionRow(
+        "教师",
+        aggregateRules(course.offerings, "teachers").map(formatRule),
+      ),
+      createDefinitionRow(
+        "周次",
+        [...new Set(course.offerings.map((offering) => offering.weekText))],
+      ),
+    );
+    card.append(definitions);
+    return card;
+  }
+
+  function renderCourseCatalogue() {
+    const catalogue = document.getElementById("course-catalogue");
+    catalogue.replaceChildren();
+
+    data.categoryOrder.forEach((category) => {
+      const courses = data.courses.filter((course) => course.subcategory === category);
+      if (!courses.length) {
+        return;
+      }
+
+      const section = createElement("section", "course-group");
+      section.dataset.category = category;
+      const header = createElement("div", "course-group-heading");
+      header.append(
+        createElement("h3", "", category),
+        createElement("span", "group-count", `${courses.length} 门`),
+      );
+      section.append(header);
+
+      const grid = createElement("div", "course-grid");
+      courses.forEach((course) => grid.append(createCourseListCard(course)));
+      section.append(grid);
+      catalogue.append(section);
+    });
+  }
+
+  function setView(view) {
+    state.view = view === "list" ? "list" : "grid";
+    const catalogue = document.getElementById("course-catalogue");
+    catalogue.classList.toggle("view-grid", state.view === "grid");
+    catalogue.classList.toggle("view-list", state.view === "list");
+
+    document.querySelectorAll("[data-view]").forEach((button) => {
+      const isActive = button.dataset.view === state.view;
+      button.classList.toggle("is-active", isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+    });
+  }
+
+  function applyCourseFilter() {
+    const query = document.getElementById("course-search").value.trim().toLowerCase();
+    const terms = query.split(/\s+/).filter(Boolean);
+    let visibleCount = 0;
+
+    document.querySelectorAll(".course-list-card").forEach((card) => {
+      const isMatch = terms.every((term) => card.dataset.search.includes(term));
+      card.hidden = !isMatch;
+      if (isMatch) {
+        visibleCount += 1;
+      }
+    });
+
+    document.querySelectorAll(".course-group").forEach((group) => {
+      const cards = [...group.querySelectorAll(".course-list-card")];
+      const visibleCards = cards.filter((card) => !card.hidden);
+      group.hidden = visibleCards.length === 0;
+      const count = group.querySelector(".group-count");
+      count.textContent = terms.length
+        ? `${visibleCards.length} / ${cards.length} 门`
+        : `${cards.length} 门`;
+    });
+
+    document.getElementById("course-empty").hidden = visibleCount !== 0;
+    document.getElementById("course-result-count").textContent =
+      visibleCount === data.courses.length
+        ? `共 ${visibleCount} 门课程`
+        : `找到 ${visibleCount} 门课程`;
+  }
+
+  function resetCourseFilter() {
+    document.getElementById("course-search").value = "";
+    applyCourseFilter();
+  }
+
+  function openPanel(panelName, updateHash = true) {
+    const validPanels = ["formal", "plan", "courses", "appendix"];
+    const target = validPanels.includes(panelName) ? panelName : "formal";
+
+    if (state.activeFullscreenPanel && state.activeFullscreenPanel.id !== target) {
+      void exitScheduleFullscreen();
+    }
+
+    document.querySelectorAll(".module-panel").forEach((panel) => {
+      panel.hidden = panel.id !== target;
+    });
+    document.querySelectorAll(".module-tab").forEach((button) => {
+      const isActive = button.dataset.panel === target;
+      button.classList.toggle("is-active", isActive);
+      if (isActive) {
+        button.setAttribute("aria-current", "page");
+      } else {
+        button.removeAttribute("aria-current");
+      }
+    });
+
+    if (updateHash) {
+      try {
+        history.replaceState(null, "", `#${target}`);
+      } catch {
+        // file:// 环境可能限制历史记录更新，不影响模块切换。
+      }
+    }
+  }
+
+  function bindEvents() {
+    document.querySelectorAll(".module-tab").forEach((button) => {
+      button.addEventListener("click", () => openPanel(button.dataset.panel));
+    });
+
+    document.querySelectorAll("[data-week-picker]").forEach((picker) => {
+      picker.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-week]");
+        if (button) {
+          setWeek(button.dataset.week);
+        }
+      });
+    });
+
+    document.querySelectorAll("[data-current-week]").forEach((button) => {
+      button.addEventListener("click", () => setWeek(getCurrentWeek()));
+    });
+
+    document.querySelector("[data-expand-all]").addEventListener("click", () => {
+      state.detailsExpanded = true;
+      document.querySelectorAll("#plan-area details").forEach((details) => {
+        details.open = true;
+      });
+      fitActiveFullscreen();
+    });
+
+    document.querySelector("[data-collapse-all]").addEventListener("click", () => {
+      state.detailsExpanded = false;
+      document.querySelectorAll("#plan-area details").forEach((details) => {
+        details.open = false;
+      });
+      fitActiveFullscreen();
+    });
+
+    document.querySelectorAll("[data-fullscreen-toggle]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const panel = button.closest(".module-panel");
+        if (state.activeFullscreenPanel === panel) {
+          void exitScheduleFullscreen();
+        } else {
+          void enterScheduleFullscreen(panel, button);
+        }
+      });
+    });
+
+    document.querySelectorAll("#formal, #plan").forEach((panel) => {
+      panel.addEventListener("wheel", handleFullscreenWheel, { passive: false });
+      panel.addEventListener("touchstart", handleFullscreenTouchStart, { passive: true });
+      panel.addEventListener("touchmove", handleFullscreenTouchMove, { passive: false });
+      panel.addEventListener("touchend", handleFullscreenTouchEnd, { passive: true });
+      panel.addEventListener("touchcancel", () => {
+        touchGesture = null;
+      });
+    });
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    window.addEventListener("resize", fitActiveFullscreen);
+    document.addEventListener("keydown", (event) => {
+      if (
+        event.key === "Escape" &&
+        state.activeFullscreenPanel &&
+        !state.fullscreenIsNative
+      ) {
+        void exitScheduleFullscreen();
+      }
+    });
+
+    document.getElementById("course-search-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      applyCourseFilter();
+    });
+
+    document.getElementById("course-reset").addEventListener("click", resetCourseFilter);
+
+    document.querySelectorAll("[data-view]").forEach((button) => {
+      button.addEventListener("click", () => setView(button.dataset.view));
+    });
+  }
+
+  function init() {
+    renderWeekPickers();
+    bindEvents();
+    renderPriority();
+    renderCourseCatalogue();
+    setView("grid");
+
+    if (weekStartDate) {
+      state.selectedWeek = getCurrentWeek();
+    }
+    updateWeekControls();
+    renderFormalSchedule();
+    renderPlannedSchedule();
+    applyCourseFilter();
+
+    const hashPanel = window.location.hash.replace("#", "");
+    openPanel(hashPanel || "formal", false);
+  }
+
+  init();
+})();
