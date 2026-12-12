@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="application-name" content="classscheduleforz52s">
+    <meta name="theme-color" content="#f7f4ed">
+    <meta
+      name="description"
+      content="Z52S的课程表：正式课程表、计划课程表、课程列表与选课须知。"
+    >
+    <title>Z52S的课程表</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script src="data.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+    <header class="site-header">
+      <div class="hero">
+        <div>
+          <p class="eyebrow">Class Schedule</p>
+          <h1>Z52S的课程表</h1>
+          <p class="hero-copy">把计划、候选项与正式安排放在同一处。</p>
+        </div>
+        <span class="term-chip">2027 春季学期</span>
+      </div>
+
+      <nav class="module-nav" aria-label="页面模块">
+        <button class="module-tab is-active" type="button" data-panel="formal" aria-controls="formal" aria-current="page">
+          正式课程表
+        </button>
+        <button class="module-tab" type="button" data-panel="plan" aria-controls="plan">
+          计划课程表及选课须知
+        </button>
+        <button class="module-tab" type="button" data-panel="courses" aria-controls="courses">
+          课程列表
+        </button>
+        <button class="module-tab" type="button" data-panel="appendix" aria-controls="appendix">
+          附录
+        </button>
+      </nav>
+    </header>
+
+    <main class="page" id="main-content">
+      <section class="module-panel" id="formal" aria-labelledby="formal-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Official Schedule</p>
+            <h2 id="formal-title">正式课程表</h2>
+            <p>选课结果确认后，正式课程将在这里显示。</p>
+          </div>
+          <div class="heading-meta">
+            <span class="week-label" data-week-label>第 1 周</span>
+            <span class="fullscreen-hint">
+              <span class="hint-desktop">滚轮切换周次</span>
+              <span class="hint-mobile">左右滑动切换周次</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="schedule-toolbar">
+          <div class="week-picker" data-week-picker="formal" aria-label="正式课程表周次"></div>
+          <div class="toolbar-actions">
+            <button class="button button-now" type="button" data-current-week hidden>
+              回到本周
+            </button>
+            <button
+              class="button button-quiet"
+              type="button"
+              data-fullscreen-toggle
+              aria-pressed="false"
+            >
+              全屏模式
+            </button>
+          </div>
+        </div>
+
+        <div class="schedule-frame">
+          <div class="schedule-scroller" id="formal-table" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="module-panel" id="plan" aria-labelledby="plan-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Planning Schedule</p>
+            <h2 id="plan-title">计划课程表及选课须知</h2>
+            <p>按周查看候选课程，同时间班次会并列展示。</p>
+          </div>
+          <div class="heading-meta">
+            <span class="week-label" data-week-label>第 1 周</span>
+            <span class="fullscreen-hint">
+              <span class="hint-desktop">滚轮切换周次</span>
+              <span class="hint-mobile">左右滑动切换周次</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="schedule-toolbar schedule-toolbar-plan">
+          <div class="week-picker" data-week-picker="plan" aria-label="计划课程表周次"></div>
+          <div class="toolbar-actions">
+            <button class="button button-now" type="button" data-current-week hidden>
+              回到本周
+            </button>
+            <button class="button button-quiet" type="button" data-expand-all>
+              展开全部
+            </button>
+            <button class="button button-quiet" type="button" data-collapse-all>
+              折叠全部
+            </button>
+            <button
+              class="button button-quiet"
+              type="button"
+              data-fullscreen-toggle
+              aria-pressed="false"
+            >
+              全屏模式
+            </button>
+          </div>
+        </div>
+
+        <div id="plan-area">
+          <div class="schedule-frame">
+            <div class="schedule-scroller" id="plan-table" aria-live="polite"></div>
+          </div>
+
+          <section class="unplaced-section" aria-labelledby="unplaced-title">
+            <div class="subheading-row">
+              <div>
+                <h3 id="unplaced-title">未排定课程</h3>
+                <p>没有可用星期与节次的信息集中在这里。</p>
+              </div>
+            </div>
+            <div class="unplaced-grid" id="unplaced-courses"></div>
+          </section>
+        </div>
+
+        <section class="priority-section" aria-labelledby="priority-title">
+          <div class="subheading-row">
+            <div>
+              <p class="section-kicker">Selection Guide</p>
+              <h3 id="priority-title">选课优先级</h3>
+            </div>
+          </div>
+          <ol class="priority-list" id="priority-list"></ol>
+          <p class="priority-note" id="priority-note"></p>
+        </section>
+      </section>
+
+      <section class="module-panel" id="courses" aria-labelledby="courses-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Course Catalogue</p>
+            <h2 id="courses-title">课程列表</h2>
+            <p>按文件分类浏览全部课程，或检索课程信息。</p>
+          </div>
+        </div>
+
+        <div class="course-controls">
+          <form class="search-form" id="course-search-form" role="search">
+            <label class="visually-hidden" for="course-search">搜索课程</label>
+            <input
+              id="course-search"
+              type="search"
+              name="query"
+              placeholder="搜索课程名称、属性、时间、地点、教师或周次"
+              autocomplete="off"
+            >
+            <button class="button button-primary" type="submit">检索</button>
+            <button class="button button-quiet" type="button" id="course-reset">重置</button>
+          </form>
+
+          <div class="course-controls-bottom">
+            <p class="result-count" id="course-result-count" aria-live="polite"></p>
+            <div class="view-toggle" role="group" aria-label="课程列表视图">
+              <button class="view-button is-active" type="button" data-view="grid" aria-pressed="true">
+                宫格视图
+              </button>
+              <button class="view-button" type="button" data-view="list" aria-pressed="false">
+                行视图
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="course-catalogue view-grid" id="course-catalogue"></div>
+        <div class="empty-state" id="course-empty" hidden>
+          <span class="empty-mark" aria-hidden="true">∅</span>
+          <h3>没有找到相关课程</h3>
+          <p>可以尝试课程名称、教师、地点或周次中的其他关键词。</p>
+        </div>
+      </section>
+
+      <section class="module-panel" id="appendix" aria-labelledby="appendix-title" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">Appendix</p>
+            <h2 id="appendix-title">附录</h2>
+            <p>来源文件、制作说明与后续更新位置。</p>
+          </div>
+        </div>
+
+        <div class="appendix-grid">
+          <article class="info-card">
+            <p class="info-label">使用说明</p>
+            <h3>如何浏览这份课程表</h3>
+            <ul class="plain-list">
+              <li>在“正式课程表”和“计划课程表”之间共用当前周次。</li>
+              <li>计划课程卡中的周次与教师默认折叠，可逐项展开或批量控制。</li>
+              <li>手机端课程表可左右滑动查看完整的七天安排。</li>
+            </ul>
+          </article>
+
+          <article class="info-card">
+            <p class="info-label">数据来源</p>
+            <h3>Class Schedule.md</h3>
+            <p>课程信息来自原始 Markdown 文件，可直接查看或下载。</p>
+            <div class="link-row">
+              <a class="button button-primary" href="assets/Class%20Schedule.md" target="_blank" rel="noopener">
+                查看原文
+              </a>
+              <a class="button button-quiet" href="assets/Class%20Schedule.md" download="Class Schedule.md">
+                下载文件
+              </a>
+            </div>
+          </article>
+
+          <article class="info-card info-card-wide">
+            <p class="info-label">制作说明</p>
+            <h3>需求摘要</h3>
+            <details class="appendix-details">
+              <summary>展开整理后的制作要求</summary>
+              <div class="requirements-summary">
+                <p>页面以四个模块组织：正式课程表、计划课程表及选课须知、课程列表、附录。</p>
+                <p>两张课程表采用相同的七列星期、十二节时间结构，并提供 1–18 周切换；正式表仅保留标题，计划表按当前周次显示课程。</p>
+                <p>课程卡始终展示名称和地点，周次与教师可折叠；同时间候选班次并列展示，无法定位的课程集中放置。</p>
+                <p>课程列表沿用原始文件的分类与顺序，支持宫格/行视图和相关字段检索。</p>
+                <p>日期当前留空；收到校历后可生成 MM-DD 格式日期，并启用自动定位当前周。</p>
+              </div>
+            </details>
+          </article>
+
+          <article class="info-card info-card-wide">
+            <p class="info-label">后续更新</p>
+            <h3>期末周安排</h3>
+            <div class="blank-sheet" aria-label="期末周安排空白区域"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Z52S的课程表</p>
+      <p class="footer-path">classscheduleforz52s</p>
+    </footer>
+
+    <noscript>
+      <p class="noscript-note">请启用 JavaScript 以查看课程表内容。</p>
+    </noscript>
+  </body>
+</html>
