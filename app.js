@@ -727,6 +727,23 @@
     document.getElementById("priority-note").textContent = data.priorityNote;
   }
 
+  function renderChangelog() {
+    const list = document.getElementById("changelog-list");
+    list.replaceChildren();
+
+    const entries = [...(data.changelog || [])].sort((left, right) =>
+      right.updatedAt.localeCompare(left.updatedAt),
+    );
+    entries.forEach((entry) => {
+      const item = document.createElement("li");
+      item.className = "changelog-entry";
+      const time = createElement("time", "changelog-time", entry.updatedAt);
+      time.dateTime = entry.updatedAt.replace(" ", "T");
+      item.append(time, createElement("p", "changelog-summary", entry.summary));
+      list.append(item);
+    });
+  }
+
   function aggregateRules(offerings, fieldName) {
     return uniqueRules(offerings.flatMap((offering) => offering[fieldName]));
   }
@@ -1002,6 +1019,7 @@
     renderWeekPickers();
     bindEvents();
     renderPriority();
+    renderChangelog();
     renderCourseCatalogue();
     setView("grid");
 
