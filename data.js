@@ -222,21 +222,13 @@ window.SCHEDULE_DATA = {
       subcategory: "必修",
       attribute: "通识课-必修",
       color: "green",
-      status: "二选一（按分班）",
+      status: "已提供",
       offerings: [
         {
-          candidateLabel: "5-6节方案",
+          candidateLabel: "",
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [{ day: 2, start: 5, end: 6 }],
-          locations: [{ label: "", text: "四110" }],
-          teachers: [{ label: "", text: "王筱晶" }],
-        },
-        {
-          candidateLabel: "7-8节方案",
-          weekRanges: [[1, 16]],
-          weekText: "第1-16周",
-          slots: [{ day: 2, start: 7, end: 8 }],
           locations: [{ label: "", text: "四110" }],
           teachers: [{ label: "", text: "王筱晶" }],
         },
@@ -249,15 +241,15 @@ window.SCHEDULE_DATA = {
       subcategory: "必修",
       attribute: "通识课-必修",
       color: "green",
-      status: "待定",
+      status: "已提供",
       offerings: [
         {
           candidateLabel: "",
-          weekRanges: [],
-          weekText: "文件中未注明",
-          slots: [],
-          locations: [{ label: "", text: "文件中未注明" }],
-          teachers: [{ label: "", text: "文件中未注明" }],
+          weekRanges: [[1, 16]],
+          weekText: "第1-16周",
+          slots: [{ day: 2, start: 7, end: 8 }],
+          locations: [{ label: "", text: "八111" }],
+          teachers: [{ label: "", text: "张佳一" }],
         },
       ],
     },
@@ -501,7 +493,7 @@ window.SCHEDULE_DATA = {
   selectionPriority: [
     {
       title: "通识课-选修（2）：体育",
-      items: ["游泳（初级）", "排球", "篮球"],
+      items: ["游泳（初级）", "排球"],
     },
     {
       title: "通识课-选修（3）：教育",
