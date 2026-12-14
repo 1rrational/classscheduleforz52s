@@ -710,6 +710,7 @@
   function renderPriority() {
     const list = document.getElementById("priority-list");
     list.replaceChildren();
+    document.getElementById("priority-lead").textContent = data.priorityLead || "";
 
     data.selectionPriority.forEach((priority) => {
       const item = document.createElement("li");

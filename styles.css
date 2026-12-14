@@ -786,6 +786,16 @@ a {
   counter-reset: priority;
 }
 
+.priority-lead {
+  margin: 0 0 0.65rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #c9d9cf;
+  border-radius: var(--radius-md);
+  color: var(--accent-dark);
+  background: #eef6f0;
+  font-weight: 780;
+}
+
 .priority-list > li {
   position: relative;
   padding: 0.85rem 1rem 0.85rem 3.3rem;

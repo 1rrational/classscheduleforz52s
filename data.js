@@ -279,15 +279,16 @@ window.SCHEDULE_DATA = {
       subcategory: "必修",
       attribute: "通识课-必修",
       color: "green",
-      status: "待定",
+      status: "已提供",
       offerings: [
         {
           candidateLabel: "",
-          weekRanges: [],
-          weekText: "文件中未注明",
+          weekRanges: [[3, 14]],
+          weekText: "第3-14周",
           slots: [],
-          locations: [{ label: "", text: "文件中未注明" }],
-          teachers: [{ label: "", text: "文件中未注明" }],
+          timeNote: "自选",
+          locations: [{ label: "", text: "自选" }],
+          teachers: [{ label: "", text: "自选" }],
         },
       ],
     },
@@ -445,7 +446,7 @@ window.SCHEDULE_DATA = {
       status: "二选一（类别）",
       offerings: [
         {
-          candidateLabel: "",
+          candidateLabel: "候选 1",
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [
@@ -479,16 +480,29 @@ window.SCHEDULE_DATA = {
           ],
           locations: [
             { label: "理论", text: "九402/九403" },
-            { label: "上机", text: "对应九202/九203、九001/九002" },
+            { label: "上机", text: "九202/九203" },
           ],
-          teachers: [
-            { label: "理论与地点对应关系一", text: "刘玉铭" },
-            { label: "理论与地点对应关系二", text: "李方轶" },
+          teachers: [{ label: "", text: "刘玉铭" }],
+        },
+        {
+          candidateLabel: "候选 2",
+          weekRanges: [[1, 16]],
+          weekText: "第1-16周",
+          slots: [
+            { day: 4, start: 5, end: 6, session: "理论" },
+            { day: 4, start: 7, end: 7, session: "上机" },
           ],
+          locations: [
+            { label: "理论", text: "九402/九403" },
+            { label: "上机", text: "九001/九002" },
+          ],
+          teachers: [{ label: "", text: "李方轶" }],
         },
       ],
     },
   ],
+
+  priorityLead: "最先选：劳动实践教育",
 
   selectionPriority: [
     {
@@ -510,10 +524,9 @@ window.SCHEDULE_DATA = {
     {
       title: "通识课-必修",
       items: [
-        "劳动实践教育",
         "大学心理Ⅱ",
         "文化课（优先选9-10节）",
-        "军事理论",
+        "军事理论（优先选7-8节）",
         "研究用途英语",
         "学术英语听说",
       ],
@@ -536,6 +549,10 @@ window.SCHEDULE_DATA = {
     "若同一门课有两个或多个时间/地点/教师，但未写“优先选……”，则二者并列，正式选课时选择其一即可。",
 
   changelog: [
+    {
+      updatedAt: "2026-12-14 18:20",
+      summary: "同步劳动实践教育自选安排与选课优先级，并将算法与程序设计两个理论与上机方案改为同时段折叠展示。",
+    },
     {
       updatedAt: "2026-12-14 17:17",
       summary: "在附录中新增更新日志区域，并建立按时间倒序记录后续改动的列表。",
