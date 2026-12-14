@@ -522,6 +522,37 @@
     return card;
   }
 
+  function stretchCourseCards(container = document) {
+    const cells = [
+      ...container.querySelectorAll(".course-schedule-cell .course-card-stack"),
+    ].map((stack) => stack.closest(".course-schedule-cell"));
+
+    cells.forEach((cell) => {
+      const stack = cell.querySelector(".course-card-stack");
+      if (stack) {
+        stack.style.height = "";
+      }
+    });
+
+    const table = container.querySelector?.(".schedule-grid");
+    if (table) {
+      void table.offsetHeight;
+    }
+
+    cells.forEach((cell) => {
+      const stack = cell.querySelector(".course-card-stack");
+      if (!stack) {
+        return;
+      }
+      const style = getComputedStyle(cell);
+      const availableHeight =
+        cell.getBoundingClientRect().height -
+        Number.parseFloat(style.paddingTop) -
+        Number.parseFloat(style.paddingBottom);
+      stack.style.height = `${Math.max(availableHeight, stack.scrollHeight)}px`;
+    });
+  }
+
   function renderPlannedSchedule() {
     const container = document.getElementById("plan-table");
     const table = createScheduleTable();
@@ -582,6 +613,7 @@
 
     table.append(body);
     container.replaceChildren(table);
+    stretchCourseCards(container);
     renderUnplacedCourses();
   }
 
@@ -826,6 +858,13 @@
       }
     });
 
+    if (target === "plan") {
+      window.requestAnimationFrame(() => {
+        stretchCourseCards(document.getElementById("plan-table"));
+        fitActiveFullscreen();
+      });
+    }
+
     if (updateHash) {
       try {
         history.replaceState(null, "", `#${target}`);
@@ -858,7 +897,10 @@
       document.querySelectorAll("#plan-area details").forEach((details) => {
         details.open = true;
       });
-      fitActiveFullscreen();
+      window.requestAnimationFrame(() => {
+        stretchCourseCards(document.getElementById("plan-table"));
+        fitActiveFullscreen();
+      });
     });
 
     document.querySelector("[data-collapse-all]").addEventListener("click", () => {
@@ -866,8 +908,22 @@
       document.querySelectorAll("#plan-area details").forEach((details) => {
         details.open = false;
       });
-      fitActiveFullscreen();
+      window.requestAnimationFrame(() => {
+        stretchCourseCards(document.getElementById("plan-table"));
+        fitActiveFullscreen();
+      });
     });
+
+    document.getElementById("plan-area").addEventListener(
+      "toggle",
+      () => {
+        window.requestAnimationFrame(() => {
+          stretchCourseCards(document.getElementById("plan-table"));
+          fitActiveFullscreen();
+        });
+      },
+      true,
+    );
 
     document.querySelectorAll("[data-fullscreen-toggle]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -891,7 +947,10 @@
     });
 
     document.addEventListener("fullscreenchange", handleFullscreenChange);
-    window.addEventListener("resize", fitActiveFullscreen);
+    window.addEventListener("resize", () => {
+      stretchCourseCards(document.getElementById("plan-table"));
+      fitActiveFullscreen();
+    });
     document.addEventListener("keydown", (event) => {
       if (
         event.key === "Escape" &&
