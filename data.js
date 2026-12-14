@@ -3,8 +3,8 @@ window.SCHEDULE_DATA = {
     semesterLabel: "2027 春季学期",
     semesterYear: 2027,
     weekCount: 18,
-    // 收到校历后填写第一周周一，例如 "03-01"。页面只显示 MM-DD。
-    weekOneDate: null,
+    // 第1周周一为03-02，第18周周日为07-05。页面只显示 MM-DD。
+    weekOneDate: "03-02",
   },
 
   periods: [
@@ -536,6 +536,10 @@ window.SCHEDULE_DATA = {
     "若同一门课有两个或多个时间/地点/教师，但未写“优先选……”，则二者并列，正式选课时选择其一即可。",
 
   changelog: [
+    {
+      updatedAt: "2026-12-14 17:25",
+      summary: "填入春季学期校历：03-02 为第1周星期一，07-05 为第18周星期日，并启用日期与本周定位。",
+    },
     {
       updatedAt: "2026-12-14 17:17",
       summary: "在附录中新增更新日志区域，并建立按时间倒序记录后续改动的列表。",
