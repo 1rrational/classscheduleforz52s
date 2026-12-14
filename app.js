@@ -592,9 +592,34 @@
               : `${group.slot.start}-${group.slot.end}节`;
 
           const stack = createElement("div", "course-card-stack");
-          group.entries.forEach(({ course, offering, slot }) => {
-            stack.append(createCourseCard(course, { ...offering, slot }));
-          });
+          const [primaryEntry, ...alternativeEntries] = group.entries;
+          stack.append(
+            createCourseCard(primaryEntry.course, {
+              ...primaryEntry.offering,
+              slot: primaryEntry.slot,
+            }),
+          );
+
+          if (alternativeEntries.length) {
+            const alternatives = document.createElement("details");
+            alternatives.className = "same-time-alternatives";
+            alternatives.open = state.detailsExpanded;
+            const names = [
+              ...new Set(alternativeEntries.map((entry) => entry.course.name)),
+            ];
+            const summaryText =
+              names.length === 1
+                ? `另有 ${alternativeEntries.length} 个同时段方案：${names[0]}`
+                : `另有 ${names.length} 门同时段课程：${names.join("、")}`;
+            alternatives.append(createElement("summary", "", summaryText));
+
+            const list = createElement("div", "same-time-alternative-list");
+            alternativeEntries.forEach(({ course, offering, slot }) => {
+              list.append(createCourseCard(course, { ...offering, slot }));
+            });
+            alternatives.append(list);
+            stack.append(alternatives);
+          }
           cell.append(stack);
           row.append(cell);
 
