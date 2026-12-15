@@ -789,10 +789,10 @@ a {
 .priority-lead {
   margin: 0 0 0.65rem;
   padding: 0.8rem 1rem;
-  border: 1px solid #c9d9cf;
+  border: 1px solid #e6bdb6;
   border-radius: var(--radius-md);
-  color: var(--accent-dark);
-  background: #eef6f0;
+  color: #7c3f37;
+  background: #fff0ed;
   font-weight: 780;
 }
 

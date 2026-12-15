@@ -454,8 +454,22 @@ window.SCHEDULE_DATA = {
             { day: 1, start: 11, end: 12, session: "上机" },
           ],
           locations: [
-            { label: "理论", text: "九402/九403" },
-            { label: "上机", text: "对应九001、九002" },
+            { label: "理论", text: "九402" },
+            { label: "上机", text: "九001" },
+          ],
+          teachers: [{ label: "", text: "待定" }],
+        },
+        {
+          candidateLabel: "候选 2",
+          weekRanges: [[1, 16]],
+          weekText: "第1-16周",
+          slots: [
+            { day: 1, start: 9, end: 10, session: "理论" },
+            { day: 1, start: 11, end: 12, session: "上机" },
+          ],
+          locations: [
+            { label: "理论", text: "九403" },
+            { label: "上机", text: "九002" },
           ],
           teachers: [{ label: "", text: "待定" }],
         },
@@ -471,7 +485,7 @@ window.SCHEDULE_DATA = {
       status: "二选一（类别）",
       offerings: [
         {
-          candidateLabel: "",
+          candidateLabel: "候选 1",
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [
@@ -479,7 +493,7 @@ window.SCHEDULE_DATA = {
             { day: 4, start: 7, end: 7, session: "上机" },
           ],
           locations: [
-            { label: "理论", text: "九402/九403" },
+            { label: "理论", text: "九402" },
             { label: "上机", text: "九202/九203" },
           ],
           teachers: [{ label: "", text: "刘玉铭" }],
@@ -493,7 +507,7 @@ window.SCHEDULE_DATA = {
             { day: 4, start: 7, end: 7, session: "上机" },
           ],
           locations: [
-            { label: "理论", text: "九402/九403" },
+            { label: "理论", text: "九403" },
             { label: "上机", text: "九001/九002" },
           ],
           teachers: [{ label: "", text: "李方轶" }],
@@ -549,6 +563,10 @@ window.SCHEDULE_DATA = {
     "若同一门课有两个或多个时间/地点/教师，但未写“优先选……”，则二者并列，正式选课时选择其一即可。",
 
   changelog: [
+    {
+      updatedAt: "2026-12-15 14:05",
+      summary: "拆分人工智能通识A两个方案，明确算法与程序设计的方案对应关系，并将“最先选”提示改为柔和红色背景。",
+    },
     {
       updatedAt: "2026-12-14 18:20",
       summary: "同步劳动实践教育自选安排与选课优先级，并将算法与程序设计两个理论与上机方案改为同时段折叠展示。",
