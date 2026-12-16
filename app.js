@@ -15,6 +15,7 @@
     fullscreenTrigger: null,
     fullscreenIsNative: false,
     lastWheelSwitch: 0,
+    isTurning: false,
   };
   let touchGesture = null;
 
@@ -185,49 +186,142 @@
     updateWeekControls();
     renderFormalSchedule();
     renderPlannedSchedule();
-    fitActiveFullscreen();
+    fitActiveFullscreen(false);
+  }
+
+  async function changeWeek(requestedWeek, source = "picker") {
+    const targetWeek = Math.min(
+      Math.max(Number(requestedWeek) || 1, 1),
+      data.dateConfig.weekCount,
+    );
+    const panel = state.activeFullscreenPanel;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (
+      !panel ||
+      state.isTurning ||
+      targetWeek === state.selectedWeek ||
+      reducedMotion ||
+      !panel.querySelector(".schedule-grid")
+    ) {
+      if (!state.isTurning && targetWeek !== state.selectedWeek) {
+        setWeek(targetWeek);
+      }
+      return;
+    }
+
+    const fromWeek = state.selectedWeek;
+    const distance = Math.abs(targetWeek - fromWeek);
+    const direction = targetWeek > fromWeek ? 1 : -1;
+    const duration = source === "gesture" || distance === 1 ? 400 : 700;
+    const halfDuration = duration / 2;
+    const outgoing = panel.querySelector(".schedule-grid");
+
+    state.isTurning = true;
+    state.detailsExpanded = false;
+    panel.dataset.turnDuration = String(duration);
+    panel.dataset.turnDirection = direction > 0 ? "next" : "previous";
+    panel.querySelectorAll("details").forEach((details) => {
+      details.open = false;
+    });
+
+    try {
+      const outgoingAnimation = outgoing.animate(
+        [
+          {
+            transform: "perspective(1400px) rotateY(0deg) translateX(0) scale(1)",
+            filter: "brightness(1)",
+            opacity: 1,
+          },
+          {
+            transform: `perspective(1400px) rotateY(${-direction * 58}deg) translateX(${-direction * 2.5}%) scale(0.985)`,
+            filter: "brightness(0.94)",
+            opacity: 0.22,
+          },
+        ],
+        {
+          duration: halfDuration,
+          easing: "cubic-bezier(0.4, 0, 0.82, 0.44)",
+          fill: "forwards",
+        },
+      );
+      await outgoingAnimation.finished.catch(() => {});
+
+      setWeek(targetWeek);
+      const incoming = panel.querySelector(".schedule-grid");
+      const incomingAnimation = incoming.animate(
+        [
+          {
+            transform: `perspective(1400px) rotateY(${direction * 58}deg) translateX(${direction * 2.5}%) scale(0.985)`,
+            filter: "brightness(0.94)",
+            opacity: 0.22,
+          },
+          {
+            transform: "perspective(1400px) rotateY(0deg) translateX(0) scale(1)",
+            filter: "brightness(1)",
+            opacity: 1,
+          },
+        ],
+        {
+          duration: halfDuration,
+          easing: "cubic-bezier(0.18, 0.56, 0.3, 1)",
+          fill: "both",
+        },
+      );
+      await incomingAnimation.finished.catch(() => {});
+      outgoingAnimation.cancel();
+      incomingAnimation.cancel();
+    } finally {
+      state.isTurning = false;
+      delete panel.dataset.turnDuration;
+      delete panel.dataset.turnDirection;
+      fitActiveFullscreen(false);
+    }
   }
 
   function isMobileLayout() {
     return window.matchMedia("(max-width: 680px)").matches;
   }
 
-  function fitFullscreenTable(panel) {
+  function fitFullscreenTable(panel, force = false) {
     if (!panel?.classList.contains("is-fullscreen")) {
       return;
     }
-
     const scroller = panel.querySelector(".schedule-scroller");
     const table = scroller?.querySelector(".schedule-grid");
     if (!scroller || !table) {
+      return;
+    }
+    if (!force && panel.dataset.fullscreenFitReady === "true") {
+      table.style.zoom = panel.dataset.fullscreenScale || "";
       return;
     }
 
     table.style.zoom = "";
     if (isMobileLayout()) {
       scroller.scrollTop = 0;
+      panel.dataset.fullscreenFitReady = "true";
+      panel.dataset.fullscreenScale = "1";
       return;
     }
 
     const availableWidth = Math.max(1, scroller.clientWidth - 2);
-    const availableHeight = Math.max(1, scroller.clientHeight - 2);
     const tableRect = table.getBoundingClientRect();
     const naturalWidth = Math.max(1, table.scrollWidth, tableRect.width);
-    const naturalHeight = Math.max(1, table.scrollHeight, tableRect.height);
     const scaleX = availableWidth / naturalWidth;
-    const scaleY = availableHeight / naturalHeight;
-    const scale = Math.min(1, scaleX, scaleY);
+    const scale = Math.min(1, scaleX);
     table.style.zoom = String(Math.max(0.4, scale));
+    panel.dataset.fullscreenScale = table.style.zoom;
+    panel.dataset.fullscreenFitReady = "true";
   }
 
-  function fitActiveFullscreen() {
+  function fitActiveFullscreen(force = false) {
     const panel = state.activeFullscreenPanel;
     if (!panel) {
       return;
     }
 
     window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => fitFullscreenTable(panel));
+      window.requestAnimationFrame(() => fitFullscreenTable(panel, force));
     });
   }
 
@@ -244,6 +338,8 @@
     const panel = state.activeFullscreenPanel;
     if (panel) {
       panel.classList.remove("is-fullscreen");
+      delete panel.dataset.fullscreenFitReady;
+      delete panel.dataset.fullscreenScale;
       const table = panel.querySelector(".schedule-grid");
       if (table) {
         table.style.zoom = "";
@@ -277,16 +373,20 @@
     state.activeFullscreenPanel = panel;
     state.fullscreenTrigger = trigger;
     state.fullscreenIsNative = false;
+    state.detailsExpanded = false;
+    panel.querySelectorAll("details").forEach((details) => {
+      details.open = false;
+    });
     panel.classList.add("is-fullscreen");
     document.body.classList.add("has-fullscreen");
     updateFullscreenButtons();
-    fitActiveFullscreen();
+    fitActiveFullscreen(true);
 
     if (panel.requestFullscreen) {
       try {
         await panel.requestFullscreen({ navigationUI: "hide" });
         state.fullscreenIsNative = true;
-        fitActiveFullscreen();
+        fitActiveFullscreen(true);
       } catch {
         // iOS Safari 等环境使用页面内全屏样式作为后备。
       }
@@ -318,7 +418,7 @@
     }
 
     state.lastWheelSwitch = now;
-    setWeek(state.selectedWeek + (delta > 0 ? 1 : -1));
+    void changeWeek(state.selectedWeek + (delta > 0 ? 1 : -1), "gesture");
   }
 
   function handleFullscreenTouchStart(event) {
@@ -364,7 +464,7 @@
     }
 
     if (touchGesture.axis === "horizontal" && Math.abs(touchGesture.deltaX) >= 45) {
-      setWeek(state.selectedWeek + (touchGesture.deltaX < 0 ? 1 : -1));
+      void changeWeek(state.selectedWeek + (touchGesture.deltaX < 0 ? 1 : -1), "gesture");
     }
     touchGesture = null;
   }
@@ -926,13 +1026,13 @@
       picker.addEventListener("click", (event) => {
         const button = event.target.closest("[data-week]");
         if (button) {
-          setWeek(button.dataset.week);
+          void changeWeek(button.dataset.week, "picker");
         }
       });
     });
 
     document.querySelectorAll("[data-current-week]").forEach((button) => {
-      button.addEventListener("click", () => setWeek(getCurrentWeek()));
+      button.addEventListener("click", () => void changeWeek(getCurrentWeek(), "button"));
     });
 
     document.querySelector("[data-expand-all]").addEventListener("click", () => {
@@ -942,7 +1042,6 @@
       });
       window.requestAnimationFrame(() => {
         stretchCourseCards(document.getElementById("plan-table"));
-        fitActiveFullscreen();
       });
     });
 
@@ -953,7 +1052,6 @@
       });
       window.requestAnimationFrame(() => {
         stretchCourseCards(document.getElementById("plan-table"));
-        fitActiveFullscreen();
       });
     });
 
@@ -962,7 +1060,6 @@
       () => {
         window.requestAnimationFrame(() => {
           stretchCourseCards(document.getElementById("plan-table"));
-          fitActiveFullscreen();
         });
       },
       true,
@@ -992,7 +1089,7 @@
     document.addEventListener("fullscreenchange", handleFullscreenChange);
     window.addEventListener("resize", () => {
       stretchCourseCards(document.getElementById("plan-table"));
-      fitActiveFullscreen();
+      fitActiveFullscreen(true);
     });
     document.addEventListener("keydown", (event) => {
       if (

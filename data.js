@@ -293,25 +293,6 @@ window.SCHEDULE_DATA = {
       ],
     },
     {
-      id: "practice-education-ideological",
-      name: "实践教育（思政）",
-      category: "通识课",
-      subcategory: "选修（1）：思政理论",
-      attribute: "通识课-选修（1）-思政理论",
-      color: "green",
-      status: "待定",
-      offerings: [
-        {
-          candidateLabel: "",
-          weekRanges: [],
-          weekText: "文件中未注明",
-          slots: [],
-          locations: [{ label: "", text: "文件中未注明" }],
-          teachers: [{ label: "", text: "文件中未注明" }],
-        },
-      ],
-    },
-    {
       id: "situation-and-policy",
       name: "形势与政策",
       category: "通识课",
@@ -533,7 +514,7 @@ window.SCHEDULE_DATA = {
     },
     {
       title: "通识课-选修（1）：思政理论",
-      items: ["形势与政策", "实践教育（思政）"],
+      items: ["形势与政策"],
     },
     {
       title: "通识课-必修",
@@ -563,6 +544,10 @@ window.SCHEDULE_DATA = {
     "若同一门课有两个或多个时间/地点/教师，但未写“优先选……”，则二者并列，正式选课时选择其一即可。",
 
   changelog: [
+    {
+      updatedAt: "2026-12-16 18:09",
+      summary: "全屏切换周次加入无声翻页动画，放大并固定课程文字，同时移除实践教育（思政）的全部网页内容。",
+    },
     {
       updatedAt: "2026-12-15 14:05",
       summary: "拆分人工智能通识A两个方案，明确算法与程序设计的方案对应关系，并将“最先选”提示改为柔和红色背景。",
