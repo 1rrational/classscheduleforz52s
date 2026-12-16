@@ -545,6 +545,10 @@ window.SCHEDULE_DATA = {
 
   changelog: [
     {
+      updatedAt: "2026-12-16 18:44",
+      summary: "卷角纸片加入真实三维透视旋转、弯曲轮廓和正反两面，旧页课程内容随纸角抬起并翻面。",
+    },
+    {
       updatedAt: "2026-12-16 18:40",
       summary: "完成 StPageFlip 曲面翻页集成并校准 0.4 秒、0.7 秒结束时机，确保下一页输入不会被延迟锁定。",
     },
