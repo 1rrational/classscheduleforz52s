@@ -228,60 +228,143 @@
 
     try {
       setWeek(targetWeek);
-      if (!window.St?.PageFlip) {
-        return;
-      }
-
-      const pageWidth = Math.max(1, Math.floor(scroller.clientWidth));
-      const pageHeight = Math.max(1, Math.floor(scroller.clientHeight));
-      const incoming = panel.querySelector(".schedule-grid").cloneNode(true);
-      const createSheet = (tableClone) => {
-        const page = createElement("div", "page-flip-sheet");
-        page.dataset.density = "soft";
-        tableClone.classList.add("page-flip-table");
-        tableClone.style.zoom = outgoingZoom;
-        page.append(tableClone);
-        return page;
-      };
-      const outgoingPage = createSheet(outgoing.cloneNode(true));
-      const incomingPage = createSheet(incoming);
-      const pages = direction > 0 ? [outgoingPage, incomingPage] : [incomingPage, outgoingPage];
-      const overlay = createElement("div", "page-flip-overlay");
-      overlay.style.width = `${pageWidth}px`;
-      overlay.style.height = `${pageHeight}px`;
-      overlay.append(...pages);
+      const overlay = createElement(
+        "div",
+        `page-curl-overlay page-curl-overlay-${direction > 0 ? "next" : "previous"}`,
+      );
+      const overlayClone = outgoing.cloneNode(true);
+      overlayClone.classList.add("page-curl-clone");
+      overlayClone.style.zoom = outgoingZoom;
+      overlay.append(overlayClone);
       scroller.append(overlay);
 
-      const pageFlip = new window.St.PageFlip(overlay, {
-        width: pageWidth,
-        height: pageHeight,
-        size: "fixed",
-        autoSize: false,
-        usePortrait: true,
-        showCover: false,
-        drawShadow: true,
-        flippingTime: duration,
-        maxShadowOpacity: 0.5,
-        useMouseEvents: false,
-        clickEventForward: false,
-        disableFlipByClick: true,
-        mobileScrollSupport: false,
-        startPage: direction > 0 ? 0 : 1,
-      });
-      pageFlip.loadFromHTML(pages);
-
-      await new Promise((resolve) =>
-        window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)),
+      const piece = createElement(
+        "div",
+        `page-curl-piece page-curl-piece-${direction > 0 ? "next" : "previous"}`,
       );
-      if (direction > 0) {
-        pageFlip.flipNext("bottom");
-      } else {
-        pageFlip.flipPrev("bottom");
-      }
-      await new Promise((resolve) => window.setTimeout(resolve, duration + 40));
-      pageFlip.destroy();
+      const front = createElement("div", "page-curl-face page-curl-front");
+      const frontClone = outgoing.cloneNode(true);
+      frontClone.classList.add("page-curl-clone");
+      frontClone.style.zoom = outgoingZoom;
+      front.append(frontClone);
+      const back = createElement("div", "page-curl-face page-curl-back");
+      piece.append(front, back);
+      scroller.append(piece);
+
+      const overlayFrames =
+        direction > 0
+          ? [
+              { offset: 0, clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)" },
+              {
+                offset: 0.32,
+                clipPath: "polygon(0% 0%, 100% 0%, 100% 76%, 61% 100%, 0% 100%)",
+              },
+              {
+                offset: 0.64,
+                clipPath: "polygon(0% 0%, 83% 0%, 35% 100%, 0% 100%)",
+              },
+              { offset: 0.94, clipPath: "polygon(0% 0%, 18% 0%, 0% 72%, 0% 100%)" },
+              { offset: 1, clipPath: "polygon(0% 0%, 0% 0%, 0% 100%, 0% 100%)" },
+            ]
+          : [
+              { offset: 0, clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)" },
+              {
+                offset: 0.32,
+                clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 39% 100%, 0% 76%)",
+              },
+              {
+                offset: 0.64,
+                clipPath: "polygon(17% 0%, 100% 0%, 100% 100%, 65% 100%)",
+              },
+              { offset: 0.94, clipPath: "polygon(82% 0%, 100% 0%, 100% 100%, 100% 72%)" },
+              { offset: 1, clipPath: "polygon(100% 0%, 100% 0%, 100% 100%, 100% 100%)" },
+            ];
+      const overlayAnimation = overlay.animate(overlayFrames, {
+        duration,
+        easing: "cubic-bezier(0.3, 0.05, 0.72, 0.38)",
+        fill: "forwards",
+      });
+
+      const pieceFrames =
+        direction > 0
+          ? [
+              {
+                offset: 0,
+                transform:
+                  "perspective(1500px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(0.34)",
+                opacity: 1,
+              },
+              {
+                offset: 0.3,
+                transform:
+                  "perspective(1500px) translate3d(-3%, -3%, 28px) rotateX(-8deg) rotateY(-24deg) rotateZ(-4deg) scale(0.72)",
+                opacity: 1,
+              },
+              {
+                offset: 0.62,
+                transform:
+                  "perspective(1500px) translate3d(-20%, -13%, 72px) rotateX(-18deg) rotateY(-86deg) rotateZ(-11deg) scale(1.02)",
+                opacity: 1,
+              },
+              {
+                offset: 0.86,
+                transform:
+                  "perspective(1500px) translate3d(-52%, -24%, 42px) rotateX(-26deg) rotateY(-142deg) rotateZ(-19deg) scale(1.13)",
+                opacity: 1,
+              },
+              {
+                offset: 1,
+                transform:
+                  "perspective(1500px) translate3d(-82%, -30%, 0) rotateX(-30deg) rotateY(-178deg) rotateZ(-25deg) scale(1.18)",
+                opacity: 0,
+              },
+            ]
+          : [
+              {
+                offset: 0,
+                transform:
+                  "perspective(1500px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(0.34)",
+                opacity: 1,
+              },
+              {
+                offset: 0.3,
+                transform:
+                  "perspective(1500px) translate3d(3%, -3%, 28px) rotateX(8deg) rotateY(24deg) rotateZ(4deg) scale(0.72)",
+                opacity: 1,
+              },
+              {
+                offset: 0.62,
+                transform:
+                  "perspective(1500px) translate3d(20%, -13%, 72px) rotateX(18deg) rotateY(86deg) rotateZ(11deg) scale(1.02)",
+                opacity: 1,
+              },
+              {
+                offset: 0.86,
+                transform:
+                  "perspective(1500px) translate3d(52%, -24%, 42px) rotateX(26deg) rotateY(142deg) rotateZ(19deg) scale(1.13)",
+                opacity: 1,
+              },
+              {
+                offset: 1,
+                transform:
+                  "perspective(1500px) translate3d(82%, -30%, 0) rotateX(30deg) rotateY(178deg) rotateZ(25deg) scale(1.18)",
+                opacity: 0,
+              },
+            ];
+      const pieceAnimation = piece.animate(pieceFrames, {
+        duration,
+        easing: "cubic-bezier(0.22, 0.58, 0.32, 1)",
+        fill: "both",
+      });
+
+      await Promise.all([
+        overlayAnimation.finished.catch(() => {}),
+        pieceAnimation.finished.catch(() => {}),
+      ]);
+      overlayAnimation.cancel();
+      pieceAnimation.cancel();
     } finally {
-      scroller.querySelectorAll(".page-flip-overlay, .page-turn-overlay, .page-turn-flap").forEach((element) => {
+      scroller.querySelectorAll(".page-curl-overlay, .page-curl-piece, .page-flip-overlay").forEach((element) => {
         element.remove();
       });
       state.isTurning = false;
