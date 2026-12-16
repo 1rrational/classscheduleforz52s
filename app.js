@@ -260,9 +260,10 @@
               {
                 offset: 0.7,
                 clipPath: "polygon(0% 0%, 72% 0%, 18% 100%, 0% 100%)",
-                opacity: 0.98,
+                opacity: 1,
               },
-              { offset: 1, clipPath: "polygon(0% 0%, 5% 0%, 0% 68%, 0% 100%)", opacity: 0 },
+              { offset: 0.98, clipPath: "polygon(0% 0%, 5% 0%, 0% 68%, 0% 100%)", opacity: 1 },
+              { offset: 1, clipPath: "polygon(0% 0%, 0% 0%, 0% 0%, 0% 100%)", opacity: 0 },
             ]
           : [
               { offset: 0, clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)", opacity: 1 },
@@ -274,9 +275,10 @@
               {
                 offset: 0.7,
                 clipPath: "polygon(28% 0%, 100% 0%, 100% 100%)",
-                opacity: 0.98,
+                opacity: 1,
               },
-              { offset: 1, clipPath: "polygon(95% 0%, 100% 0%, 100% 100%, 100% 32%)", opacity: 0 },
+              { offset: 0.98, clipPath: "polygon(95% 0%, 100% 0%, 100% 100%, 100% 32%)", opacity: 1 },
+              { offset: 1, clipPath: "polygon(100% 0%, 100% 0%, 100% 100%, 100% 100%)", opacity: 0 },
             ];
       const outgoingAnimation = overlay.animate(outgoingFrames, {
         duration,
@@ -295,12 +297,12 @@
               {
                 offset: 0.3,
                 transform: "translate(10%, 16%) rotate(-3deg) scale(0.68)",
-                opacity: 0.94,
+                opacity: 1,
               },
               {
                 offset: 0.68,
                 transform: "translate(-18%, -3%) rotate(-7deg) scale(1.08)",
-                opacity: 0.88,
+                opacity: 1,
               },
               {
                 offset: 1,
@@ -317,12 +319,12 @@
               {
                 offset: 0.3,
                 transform: "translate(-10%, 16%) rotate(3deg) scale(0.68)",
-                opacity: 0.94,
+                opacity: 1,
               },
               {
                 offset: 0.68,
                 transform: "translate(18%, -3%) rotate(7deg) scale(1.08)",
-                opacity: 0.88,
+                opacity: 1,
               },
               {
                 offset: 1,
