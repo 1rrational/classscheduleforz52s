@@ -1297,11 +1297,73 @@ body.has-fullscreen {
 }
 
 .module-panel.is-fullscreen .schedule-scroller {
+  position: relative;
   height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+}
+
+.page-turn-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--surface);
+  will-change: clip-path, opacity;
+}
+
+.page-turn-overlay .page-turn-clone {
+  margin: 0;
+  pointer-events: none;
+}
+
+.page-turn-flap {
+  position: absolute;
+  z-index: 31;
+  width: 62%;
+  height: 72%;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 28% 32%, rgba(255, 255, 255, 0.98), transparent 48%),
+    linear-gradient(
+      145deg,
+      rgba(77, 77, 72, 0.2) 0%,
+      rgba(255, 255, 255, 0.97) 25%,
+      #ffffff 49%,
+      #ecebe7 72%,
+      rgba(80, 77, 70, 0.3) 100%
+    );
+  filter: drop-shadow(-15px -12px 20px rgba(48, 45, 39, 0.2));
+  will-change: transform, opacity;
+}
+
+.page-turn-flap-next {
+  right: 0;
+  bottom: 0;
+  border-radius: 100% 0 0 0 / 100% 0 0 0;
+  transform-origin: 100% 100%;
+}
+
+.page-turn-flap-previous {
+  bottom: 0;
+  left: 0;
+  border-radius: 0 100% 0 0 / 0 100% 0 0;
+  background:
+    radial-gradient(circle at 72% 32%, rgba(255, 255, 255, 0.98), transparent 48%),
+    linear-gradient(
+      215deg,
+      rgba(77, 77, 72, 0.2) 0%,
+      rgba(255, 255, 255, 0.97) 25%,
+      #ffffff 49%,
+      #ecebe7 72%,
+      rgba(80, 77, 70, 0.3) 100%
+    );
+  filter: drop-shadow(15px -12px 20px rgba(48, 45, 39, 0.2));
+  transform-origin: 0 100%;
 }
 
 .module-panel.is-fullscreen .schedule-grid {

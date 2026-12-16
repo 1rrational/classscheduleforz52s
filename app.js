@@ -213,8 +213,10 @@
     const distance = Math.abs(targetWeek - fromWeek);
     const direction = targetWeek > fromWeek ? 1 : -1;
     const duration = source === "gesture" || distance === 1 ? 400 : 700;
-    const halfDuration = duration / 2;
     const outgoing = panel.querySelector(".schedule-grid");
+    const scroller = panel.querySelector(".schedule-scroller");
+    const outgoingClone = outgoing.cloneNode(true);
+    const outgoingZoom = outgoing.style.zoom || "";
 
     state.isTurning = true;
     state.detailsExpanded = false;
@@ -223,54 +225,125 @@
     panel.querySelectorAll("details").forEach((details) => {
       details.open = false;
     });
+    scroller.scrollTop = 0;
 
     try {
-      const outgoingAnimation = outgoing.animate(
-        [
-          {
-            transform: "perspective(1400px) rotateY(0deg) translateX(0) scale(1)",
-            filter: "brightness(1)",
-            opacity: 1,
-          },
-          {
-            transform: `perspective(1400px) rotateY(${-direction * 58}deg) translateX(${-direction * 2.5}%) scale(0.985)`,
-            filter: "brightness(0.94)",
-            opacity: 0.22,
-          },
-        ],
-        {
-          duration: halfDuration,
-          easing: "cubic-bezier(0.4, 0, 0.82, 0.44)",
-          fill: "forwards",
-        },
-      );
-      await outgoingAnimation.finished.catch(() => {});
-
       setWeek(targetWeek);
-      const incoming = panel.querySelector(".schedule-grid");
-      const incomingAnimation = incoming.animate(
-        [
-          {
-            transform: `perspective(1400px) rotateY(${direction * 58}deg) translateX(${direction * 2.5}%) scale(0.985)`,
-            filter: "brightness(0.94)",
-            opacity: 0.22,
-          },
-          {
-            transform: "perspective(1400px) rotateY(0deg) translateX(0) scale(1)",
-            filter: "brightness(1)",
-            opacity: 1,
-          },
-        ],
-        {
-          duration: halfDuration,
-          easing: "cubic-bezier(0.18, 0.56, 0.3, 1)",
-          fill: "both",
-        },
+      const overlay = createElement(
+        "div",
+        `page-turn-overlay page-turn-overlay-${direction > 0 ? "next" : "previous"}`,
       );
-      await incomingAnimation.finished.catch(() => {});
+      outgoingClone.classList.add("page-turn-clone");
+      outgoingClone.style.zoom = outgoingZoom;
+      overlay.append(outgoingClone);
+      scroller.append(overlay);
+
+      const flap = createElement(
+        "div",
+        `page-turn-flap page-turn-flap-${direction > 0 ? "next" : "previous"}`,
+      );
+      scroller.append(flap);
+
+      const outgoingFrames =
+        direction > 0
+          ? [
+              { offset: 0, clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)", opacity: 1 },
+              {
+                offset: 0.34,
+                clipPath: "polygon(0% 0%, 100% 0%, 100% 78%, 66% 100%, 0% 100%)",
+                opacity: 1,
+              },
+              {
+                offset: 0.7,
+                clipPath: "polygon(0% 0%, 72% 0%, 18% 100%, 0% 100%)",
+                opacity: 0.98,
+              },
+              { offset: 1, clipPath: "polygon(0% 0%, 5% 0%, 0% 68%, 0% 100%)", opacity: 0 },
+            ]
+          : [
+              { offset: 0, clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)", opacity: 1 },
+              {
+                offset: 0.34,
+                clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 34% 100%, 0% 78%)",
+                opacity: 1,
+              },
+              {
+                offset: 0.7,
+                clipPath: "polygon(28% 0%, 100% 0%, 100% 100%)",
+                opacity: 0.98,
+              },
+              { offset: 1, clipPath: "polygon(95% 0%, 100% 0%, 100% 100%, 100% 32%)", opacity: 0 },
+            ];
+      const outgoingAnimation = overlay.animate(outgoingFrames, {
+        duration,
+        easing: "cubic-bezier(0.38, 0.02, 0.72, 0.46)",
+        fill: "forwards",
+      });
+
+      const flapFrames =
+        direction > 0
+          ? [
+              {
+                offset: 0,
+                transform: "translate(34%, 42%) rotate(-5deg) scale(0.24)",
+                opacity: 0,
+              },
+              {
+                offset: 0.3,
+                transform: "translate(10%, 16%) rotate(-3deg) scale(0.68)",
+                opacity: 0.94,
+              },
+              {
+                offset: 0.68,
+                transform: "translate(-18%, -3%) rotate(-7deg) scale(1.08)",
+                opacity: 0.88,
+              },
+              {
+                offset: 1,
+                transform: "translate(-62%, -18%) rotate(-14deg) scale(1.24)",
+                opacity: 0,
+              },
+            ]
+          : [
+              {
+                offset: 0,
+                transform: "translate(-34%, 42%) rotate(5deg) scale(0.24)",
+                opacity: 0,
+              },
+              {
+                offset: 0.3,
+                transform: "translate(-10%, 16%) rotate(3deg) scale(0.68)",
+                opacity: 0.94,
+              },
+              {
+                offset: 0.68,
+                transform: "translate(18%, -3%) rotate(7deg) scale(1.08)",
+                opacity: 0.88,
+              },
+              {
+                offset: 1,
+                transform: "translate(62%, -18%) rotate(14deg) scale(1.24)",
+                opacity: 0,
+              },
+            ];
+      const flapAnimation = flap.animate(flapFrames, {
+        duration,
+        easing: "cubic-bezier(0.22, 0.58, 0.35, 1)",
+        fill: "both",
+      });
+
+      await Promise.all([
+        outgoingAnimation.finished.catch(() => {}),
+        flapAnimation.finished.catch(() => {}),
+      ]);
       outgoingAnimation.cancel();
-      incomingAnimation.cancel();
+      flapAnimation.cancel();
+      overlay.remove();
+      flap.remove();
     } finally {
+      scroller.querySelectorAll(".page-turn-overlay, .page-turn-flap").forEach((element) => {
+        element.remove();
+      });
       state.isTurning = false;
       delete panel.dataset.turnDuration;
       delete panel.dataset.turnDirection;
