@@ -215,7 +215,6 @@
     const duration = source === "gesture" || distance === 1 ? 400 : 700;
     const outgoing = panel.querySelector(".schedule-grid");
     const scroller = panel.querySelector(".schedule-scroller");
-    const outgoingClone = outgoing.cloneNode(true);
     const outgoingZoom = outgoing.style.zoom || "";
 
     state.isTurning = true;
@@ -229,125 +228,60 @@
 
     try {
       setWeek(targetWeek);
-      const overlay = createElement(
-        "div",
-        `page-turn-overlay page-turn-overlay-${direction > 0 ? "next" : "previous"}`,
-      );
-      outgoingClone.classList.add("page-turn-clone");
-      outgoingClone.style.zoom = outgoingZoom;
-      overlay.append(outgoingClone);
+      if (!window.St?.PageFlip) {
+        return;
+      }
+
+      const pageWidth = Math.max(1, Math.floor(scroller.clientWidth));
+      const pageHeight = Math.max(1, Math.floor(scroller.clientHeight));
+      const incoming = panel.querySelector(".schedule-grid").cloneNode(true);
+      const createSheet = (tableClone) => {
+        const page = createElement("div", "page-flip-sheet");
+        page.dataset.density = "soft";
+        tableClone.classList.add("page-flip-table");
+        tableClone.style.zoom = outgoingZoom;
+        page.append(tableClone);
+        return page;
+      };
+      const outgoingPage = createSheet(outgoing.cloneNode(true));
+      const incomingPage = createSheet(incoming);
+      const pages = direction > 0 ? [outgoingPage, incomingPage] : [incomingPage, outgoingPage];
+      const overlay = createElement("div", "page-flip-overlay");
+      overlay.style.width = `${pageWidth}px`;
+      overlay.style.height = `${pageHeight}px`;
+      overlay.append(...pages);
       scroller.append(overlay);
 
-      const flap = createElement(
-        "div",
-        `page-turn-flap page-turn-flap-${direction > 0 ? "next" : "previous"}`,
+      const pageFlip = new window.St.PageFlip(overlay, {
+        width: pageWidth,
+        height: pageHeight,
+        size: "fixed",
+        autoSize: false,
+        usePortrait: true,
+        showCover: false,
+        drawShadow: true,
+        flippingTime: duration,
+        maxShadowOpacity: 0.5,
+        useMouseEvents: false,
+        clickEventForward: false,
+        disableFlipByClick: true,
+        mobileScrollSupport: false,
+        startPage: direction > 0 ? 0 : 1,
+      });
+      pageFlip.loadFromHTML(pages);
+
+      await new Promise((resolve) =>
+        window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)),
       );
-      const flapClone = outgoing.cloneNode(true);
-      flapClone.classList.add("page-turn-clone");
-      flapClone.style.zoom = outgoingZoom;
-      flap.append(flapClone);
-      scroller.append(flap);
-
-      const outgoingFrames =
-        direction > 0
-          ? [
-              { offset: 0, clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)", opacity: 1 },
-              {
-                offset: 0.34,
-                clipPath: "polygon(0% 0%, 100% 0%, 100% 78%, 66% 100%, 0% 100%)",
-                opacity: 1,
-              },
-              {
-                offset: 0.7,
-                clipPath: "polygon(0% 0%, 72% 0%, 18% 100%, 0% 100%)",
-                opacity: 1,
-              },
-              { offset: 0.98, clipPath: "polygon(0% 0%, 5% 0%, 0% 68%, 0% 100%)", opacity: 1 },
-              { offset: 1, clipPath: "polygon(0% 0%, 0% 0%, 0% 0%, 0% 100%)", opacity: 0 },
-            ]
-          : [
-              { offset: 0, clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)", opacity: 1 },
-              {
-                offset: 0.34,
-                clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 34% 100%, 0% 78%)",
-                opacity: 1,
-              },
-              {
-                offset: 0.7,
-                clipPath: "polygon(28% 0%, 100% 0%, 100% 100%)",
-                opacity: 1,
-              },
-              { offset: 0.98, clipPath: "polygon(95% 0%, 100% 0%, 100% 100%, 100% 32%)", opacity: 1 },
-              { offset: 1, clipPath: "polygon(100% 0%, 100% 0%, 100% 100%, 100% 100%)", opacity: 0 },
-            ];
-      const outgoingAnimation = overlay.animate(outgoingFrames, {
-        duration,
-        easing: "cubic-bezier(0.38, 0.02, 0.72, 0.46)",
-        fill: "forwards",
-      });
-
-      const flapFrames =
-        direction > 0
-          ? [
-              {
-                offset: 0,
-                transform: "translate(34%, 42%) rotate(-5deg) scale(0.24)",
-                opacity: 0,
-              },
-              {
-                offset: 0.3,
-                transform: "translate(10%, 16%) rotate(-3deg) scale(0.68)",
-                opacity: 1,
-              },
-              {
-                offset: 0.68,
-                transform: "translate(-18%, -3%) rotate(-7deg) scale(1.08)",
-                opacity: 1,
-              },
-              {
-                offset: 1,
-                transform: "translate(-62%, -18%) rotate(-14deg) scale(1.24)",
-                opacity: 0,
-              },
-            ]
-          : [
-              {
-                offset: 0,
-                transform: "translate(-34%, 42%) rotate(5deg) scale(0.24)",
-                opacity: 0,
-              },
-              {
-                offset: 0.3,
-                transform: "translate(-10%, 16%) rotate(3deg) scale(0.68)",
-                opacity: 1,
-              },
-              {
-                offset: 0.68,
-                transform: "translate(18%, -3%) rotate(7deg) scale(1.08)",
-                opacity: 1,
-              },
-              {
-                offset: 1,
-                transform: "translate(62%, -18%) rotate(14deg) scale(1.24)",
-                opacity: 0,
-              },
-            ];
-      const flapAnimation = flap.animate(flapFrames, {
-        duration,
-        easing: "cubic-bezier(0.22, 0.58, 0.35, 1)",
-        fill: "both",
-      });
-
-      await Promise.all([
-        outgoingAnimation.finished.catch(() => {}),
-        flapAnimation.finished.catch(() => {}),
-      ]);
-      outgoingAnimation.cancel();
-      flapAnimation.cancel();
-      overlay.remove();
-      flap.remove();
+      if (direction > 0) {
+        pageFlip.flipNext("bottom");
+      } else {
+        pageFlip.flipPrev("bottom");
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, duration + 40));
+      pageFlip.destroy();
     } finally {
-      scroller.querySelectorAll(".page-turn-overlay, .page-turn-flap").forEach((element) => {
+      scroller.querySelectorAll(".page-flip-overlay, .page-turn-overlay, .page-turn-flap").forEach((element) => {
         element.remove();
       });
       state.isTurning = false;

@@ -545,6 +545,14 @@ window.SCHEDULE_DATA = {
 
   changelog: [
     {
+      updatedAt: "2026-12-16 18:40",
+      summary: "完成 StPageFlip 曲面翻页集成并校准 0.4 秒、0.7 秒结束时机，确保下一页输入不会被延迟锁定。",
+    },
+    {
+      updatedAt: "2026-12-16 18:39",
+      summary: "改用本地 StPageFlip 曲面网格引擎，旧页以完整不透明 HTML 纸面真实卷起并翻到另一侧。",
+    },
+    {
       updatedAt: "2026-12-16 18:29",
       summary: "卷页阶段将旧页面与纸角保持完全不透明，只在纸角实际揭开处显示新一周内容。",
     },

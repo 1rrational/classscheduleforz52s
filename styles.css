@@ -1390,6 +1390,38 @@ body.has-fullscreen {
   transform-origin: 0 100%;
 }
 
+.page-flip-overlay {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 32;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--surface);
+}
+
+.page-flip-overlay .stf__parent {
+  margin: 0 !important;
+  pointer-events: none;
+  background: var(--surface);
+}
+
+.page-flip-sheet {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--surface);
+}
+
+.page-flip-table {
+  margin: 0 !important;
+  pointer-events: none;
+}
+
+.page-flip-overlay canvas {
+  pointer-events: none;
+}
+
 .module-panel.is-fullscreen .schedule-grid {
   transform-origin: top left;
   height: auto;
