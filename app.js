@@ -242,6 +242,10 @@
         "div",
         `page-turn-flap page-turn-flap-${direction > 0 ? "next" : "previous"}`,
       );
+      const flapClone = outgoing.cloneNode(true);
+      flapClone.classList.add("page-turn-clone");
+      flapClone.style.zoom = outgoingZoom;
+      flap.append(flapClone);
       scroller.append(flap);
 
       const outgoingFrames =
