@@ -1422,6 +1422,100 @@ body.has-fullscreen {
   pointer-events: none;
 }
 
+.page-curl-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--surface);
+  will-change: clip-path;
+}
+
+.page-curl-overlay .page-curl-clone,
+.page-curl-face .page-curl-clone {
+  margin: 0;
+  pointer-events: none;
+}
+
+.page-curl-piece {
+  position: absolute;
+  inset: 0;
+  z-index: 33;
+  overflow: visible;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.page-curl-piece-next {
+  clip-path: polygon(
+    40% 100%,
+    44% 96%,
+    49% 90%,
+    56% 84%,
+    64% 77%,
+    72% 69%,
+    80% 60%,
+    87% 50%,
+    92% 40%,
+    96% 31%,
+    100% 23%,
+    100% 100%
+  );
+  transform-origin: 100% 100%;
+}
+
+.page-curl-piece-previous {
+  clip-path: polygon(
+    0% 23%,
+    4% 31%,
+    8% 40%,
+    13% 50%,
+    20% 60%,
+    28% 69%,
+    36% 77%,
+    44% 84%,
+    51% 90%,
+    56% 96%,
+    60% 100%,
+    0% 100%
+  );
+  transform-origin: 0 100%;
+}
+
+.page-curl-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.page-curl-front {
+  background: var(--surface);
+}
+
+.page-curl-back {
+  transform: rotateY(180deg);
+  background:
+    radial-gradient(
+      ellipse at 72% 32%,
+      rgba(255, 255, 255, 0.92),
+      transparent 46%
+    ),
+    linear-gradient(
+      145deg,
+      #b9b6af 0%,
+      #f5f4f0 24%,
+      #ffffff 48%,
+      #e2e0da 74%,
+      #96928a 100%
+    );
+  box-shadow:
+    inset 16px -14px 28px rgba(40, 38, 34, 0.2),
+    inset -12px 18px 24px rgba(255, 255, 255, 0.7);
+}
+
 .module-panel.is-fullscreen .schedule-grid {
   transform-origin: top left;
   height: auto;
