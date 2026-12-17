@@ -189,7 +189,17 @@
     fitActiveFullscreen(false);
   }
 
-  async function changeWeek(requestedWeek, source = "picker") {
+  function changeWeek(requestedWeek) {
+    const targetWeek = Math.min(
+      Math.max(Number(requestedWeek) || 1, 1),
+      data.dateConfig.weekCount,
+    );
+    if (targetWeek !== state.selectedWeek) {
+      setWeek(targetWeek);
+    }
+  }
+
+  async function legacyAnimatedWeekChange(requestedWeek, source = "picker") {
     const targetWeek = Math.min(
       Math.max(Number(requestedWeek) || 1, 1),
       data.dateConfig.weekCount,
