@@ -186,7 +186,7 @@
     updateWeekControls();
     renderFormalSchedule();
     renderPlannedSchedule();
-    fitActiveFullscreen(false);
+    fitActiveFullscreen(true);
   }
 
   function changeWeek(requestedWeek) {
@@ -411,11 +411,14 @@
     }
 
     const availableWidth = Math.max(1, scroller.clientWidth - 2);
+    const availableHeight = Math.max(1, scroller.clientHeight - 6);
     const tableRect = table.getBoundingClientRect();
     const naturalWidth = Math.max(1, table.scrollWidth, tableRect.width);
+    const naturalHeight = Math.max(1, table.scrollHeight, tableRect.height);
     const scaleX = availableWidth / naturalWidth;
-    const scale = Math.min(1, scaleX);
-    table.style.zoom = String(Math.max(0.4, scale));
+    const scaleY = availableHeight / naturalHeight;
+    const scale = Math.min(1, scaleX, scaleY);
+    table.style.zoom = String(Math.max(0.3, scale));
     panel.dataset.fullscreenScale = table.style.zoom;
     panel.dataset.fullscreenFitReady = "true";
   }
@@ -1148,6 +1151,7 @@
       });
       window.requestAnimationFrame(() => {
         stretchCourseCards(document.getElementById("plan-table"));
+        fitActiveFullscreen(true);
       });
     });
 
@@ -1158,6 +1162,7 @@
       });
       window.requestAnimationFrame(() => {
         stretchCourseCards(document.getElementById("plan-table"));
+        fitActiveFullscreen(true);
       });
     });
 
@@ -1166,6 +1171,7 @@
       () => {
         window.requestAnimationFrame(() => {
           stretchCourseCards(document.getElementById("plan-table"));
+          fitActiveFullscreen(true);
         });
       },
       true,
