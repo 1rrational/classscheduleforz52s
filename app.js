@@ -24,6 +24,14 @@
   const searchIndex = new Map(
     data.courses.map((course) => [course.id, createCourseSearchIndex(course)]),
   );
+  const selectedSearchIndex = new Map(
+    data.courses
+      .filter((course) => getSelectedOfferings(course).length)
+      .map((course) => [
+        course.id,
+        createCourseSearchIndex(course, getSelectedOfferings(course)),
+      ]),
+  );
 
   function createElement(tag, className, text) {
     const element = document.createElement(tag);
@@ -146,7 +154,11 @@
     return [...general, ...(specific.length ? specific : fallback)];
   }
 
-  function createCourseSearchIndex(course) {
+  function getSelectedOfferings(course) {
+    return course.offerings.filter((offering) => offering.selected !== false);
+  }
+
+  function createCourseSearchIndex(course, offerings = course.offerings) {
     const pieces = [
       course.name,
       course.category,
@@ -156,7 +168,7 @@
       `第${course.offerings.length > 1 ? "多" : "一"}种安排`,
     ];
 
-    course.offerings.forEach((offering) => {
+    offerings.forEach((offering) => {
       pieces.push(offering.weekText, offering.candidateLabel, offering.timeNote || "");
       offering.locations.forEach((rule) => pieces.push(formatRule(rule)));
       offering.teachers.forEach((rule) => pieces.push(formatRule(rule)));
@@ -654,31 +666,19 @@
   }
 
   function renderFormalSchedule() {
-    const container = document.getElementById("formal-table");
-    const table = createScheduleTable();
-    const body = document.createElement("tbody");
-
-    data.periods.forEach((period) => {
-      const row = document.createElement("tr");
-      row.append(createPeriodHeading(period));
-      data.days.forEach(() => {
-        const cell = createElement("td", "empty-schedule-cell");
-        cell.setAttribute("aria-hidden", "true");
-        row.append(cell);
-      });
-      body.append(row);
-    });
-
-    table.append(body);
-    container.replaceChildren(table);
+    renderCourseSchedule("formal-table", true);
+    renderUnplacedCourses("formal-unplaced-courses", true);
   }
 
-  function collectScheduleGroups(week) {
+  function collectScheduleGroups(week, selectedOnly = false) {
     const groups = new Map();
 
     data.courses.forEach((course) => {
       course.offerings.forEach((offering) => {
         if (!isOfferingActive(offering, week)) {
+          return;
+        }
+        if (selectedOnly && offering.selected === false) {
           return;
         }
 
@@ -793,11 +793,11 @@
     });
   }
 
-  function renderPlannedSchedule() {
-    const container = document.getElementById("plan-table");
+  function renderCourseSchedule(containerId, selectedOnly = false) {
+    const container = document.getElementById(containerId);
     const table = createScheduleTable();
     const body = document.createElement("tbody");
-    const groups = collectScheduleGroups(state.selectedWeek);
+    const groups = collectScheduleGroups(state.selectedWeek, selectedOnly);
     const occupied = new Set();
     const starts = new Map();
 
@@ -879,16 +879,23 @@
     table.append(body);
     container.replaceChildren(table);
     stretchCourseCards(container);
-    renderUnplacedCourses();
   }
 
-  function renderUnplacedCourses() {
-    const container = document.getElementById("unplaced-courses");
+  function renderPlannedSchedule() {
+    renderCourseSchedule("plan-table", false);
+    renderUnplacedCourses("unplaced-courses", false);
+  }
+
+  function renderUnplacedCourses(containerId = "unplaced-courses", selectedOnly = false) {
+    const container = document.getElementById(containerId);
     container.replaceChildren();
 
     data.courses.forEach((course) => {
       const activeOfferings = course.offerings.filter(
-        (offering) => isOfferingActive(offering, state.selectedWeek) && offering.slots.length === 0,
+        (offering) =>
+          isOfferingActive(offering, state.selectedWeek) &&
+          offering.slots.length === 0 &&
+          (!selectedOnly || offering.selected !== false),
       );
       if (!activeOfferings.length) {
         return;
@@ -1013,14 +1020,15 @@
   }
 
   function createCourseListCard(course) {
+    const selectedOfferings = getSelectedOfferings(course);
     const card = createElement("article", `course-list-card color-${course.color}`);
     card.dataset.courseId = course.id;
-    card.dataset.search = searchIndex.get(course.id);
+    card.dataset.search = selectedSearchIndex.get(course.id);
 
     const header = createElement("div", "course-list-card-header");
     header.append(
       createElement("h4", "", course.name),
-      createElement("span", "status-badge", course.status),
+      createElement("span", "status-badge", "正式选上"),
     );
     card.append(header);
 
@@ -1028,18 +1036,18 @@
     definitions.className = "course-definitions";
     definitions.append(
       createDefinitionRow("属性", [course.attribute]),
-      createDefinitionRow("时间", getCourseTimeLines(course.offerings)),
+      createDefinitionRow("时间", getCourseTimeLines(selectedOfferings)),
       createDefinitionRow(
         "地点",
-        aggregateRules(course.offerings, "locations").map(formatRule),
+        aggregateRules(selectedOfferings, "locations").map(formatRule),
       ),
       createDefinitionRow(
         "教师",
-        aggregateRules(course.offerings, "teachers").map(formatRule),
+        aggregateRules(selectedOfferings, "teachers").map(formatRule),
       ),
       createDefinitionRow(
         "周次",
-        [...new Set(course.offerings.map((offering) => offering.weekText))],
+        [...new Set(selectedOfferings.map((offering) => offering.weekText))],
       ),
     );
     card.append(definitions);
@@ -1051,7 +1059,10 @@
     catalogue.replaceChildren();
 
     data.categoryOrder.forEach((category) => {
-      const courses = data.courses.filter((course) => course.subcategory === category);
+      const courses = data.courses.filter(
+        (course) =>
+          course.subcategory === category && getSelectedOfferings(course).length > 0,
+      );
       if (!courses.length) {
         return;
       }
@@ -1175,38 +1186,47 @@
       button.addEventListener("click", () => void changeWeek(getCurrentWeek(), "button"));
     });
 
-    document.querySelector("[data-expand-all]").addEventListener("click", () => {
-      state.detailsExpanded = true;
-      document.querySelectorAll("#plan-area details").forEach((details) => {
-        details.open = true;
-      });
-      window.requestAnimationFrame(() => {
-        stretchCourseCards(document.getElementById("plan-table"));
-        fitActiveFullscreen(true);
-      });
-    });
-
-    document.querySelector("[data-collapse-all]").addEventListener("click", () => {
-      state.detailsExpanded = false;
-      document.querySelectorAll("#plan-area details").forEach((details) => {
-        details.open = false;
-      });
-      window.requestAnimationFrame(() => {
-        stretchCourseCards(document.getElementById("plan-table"));
-        fitActiveFullscreen(true);
-      });
-    });
-
-    document.getElementById("plan-area").addEventListener(
-      "toggle",
-      () => {
+    document.querySelectorAll("[data-expand-all]").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.detailsExpanded = true;
+        document.querySelectorAll("#formal details, #plan details").forEach((details) => {
+          details.open = true;
+        });
         window.requestAnimationFrame(() => {
+          stretchCourseCards(document.getElementById("formal-table"));
           stretchCourseCards(document.getElementById("plan-table"));
           fitActiveFullscreen(true);
         });
-      },
-      true,
-    );
+      });
+    });
+
+    document.querySelectorAll("[data-collapse-all]").forEach((button) => {
+      button.addEventListener("click", () => {
+        state.detailsExpanded = false;
+        document.querySelectorAll("#formal details, #plan details").forEach((details) => {
+          details.open = false;
+        });
+        window.requestAnimationFrame(() => {
+          stretchCourseCards(document.getElementById("formal-table"));
+          stretchCourseCards(document.getElementById("plan-table"));
+          fitActiveFullscreen(true);
+        });
+      });
+    });
+
+    ["formal", "plan"].forEach((panelId) => {
+      document.getElementById(panelId).addEventListener(
+        "toggle",
+        () => {
+          window.requestAnimationFrame(() => {
+            stretchCourseCards(document.getElementById("formal-table"));
+            stretchCourseCards(document.getElementById("plan-table"));
+            fitActiveFullscreen(true);
+          });
+        },
+        true,
+      );
+    });
 
     document.querySelectorAll("[data-fullscreen-toggle]").forEach((button) => {
       button.addEventListener("click", () => {
