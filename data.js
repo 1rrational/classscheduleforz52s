@@ -313,32 +313,13 @@ window.SCHEDULE_DATA = {
       ],
     },
     {
-      id: "swimming-beginner",
-      name: "游泳（初级）",
-      category: "通识课",
-      subcategory: "选修（2）：体育",
-      attribute: "通识课-选修（2）-体育",
-      color: "green",
-      status: "二选一（类别）",
-      offerings: [
-        {
-          candidateLabel: "",
-          weekRanges: [[1, 16]],
-          weekText: "第1-16周",
-          slots: [{ day: 5, start: 7, end: 8 }],
-          locations: [{ label: "", text: "邱季端体育馆-游泳馆" }],
-          teachers: [{ label: "", text: "代浩然" }],
-        },
-      ],
-    },
-    {
       id: "volleyball",
       name: "排球",
       category: "通识课",
       subcategory: "选修（2）：体育",
       attribute: "通识课-选修（2）-体育",
       color: "green",
-      status: "二选一（类别）",
+      status: "已提供",
       offerings: [
         {
           candidateLabel: "",
@@ -502,7 +483,7 @@ window.SCHEDULE_DATA = {
   selectionPriority: [
     {
       title: "通识课-选修（2）：体育",
-      items: ["游泳（初级）", "排球"],
+      items: ["排球"],
     },
     {
       title: "通识课-选修（3）：教育",
@@ -510,7 +491,7 @@ window.SCHEDULE_DATA = {
     },
     {
       title: "通识课-选修（4）：计算机",
-      items: ["人工智能通识A", "算法与程序设计（C）"],
+      items: ["算法与程序设计（C）（优先刘玉铭老师）", "人工智能通识A"],
     },
     {
       title: "通识课-选修（1）：思政理论",
@@ -544,6 +525,10 @@ window.SCHEDULE_DATA = {
     "若同一门课有两个或多个时间/地点/教师，但未写“优先选……”，则二者并列，正式选课时选择其一即可。",
 
   changelog: [
+    {
+      updatedAt: "2026-12-23 12:02",
+      summary: "同步游泳课程移除与计算机选课优先级，并按当前周对课程表中的教师信息进行筛选显示。",
+    },
     {
       updatedAt: "2026-12-18 12:02",
       summary: "全屏展开课程详情时自动压缩表格比例使全部信息落在一页内，折叠后恢复较大字号和留白。",
