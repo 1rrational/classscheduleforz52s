@@ -11,9 +11,9 @@
     >
     <title>Z52S的课程表</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=20261223-1202">
-    <script src="data.js?v=20261223-1202" defer></script>
-    <script src="app.js?v=20261223-1202" defer></script>
+    <link rel="stylesheet" href="styles.css?v=20261223-2209">
+    <script src="data.js?v=20261223-2209" defer></script>
+    <script src="app.js?v=20261223-2209" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -67,6 +67,12 @@
             <button class="button button-now" type="button" data-current-week hidden>
               回到本周
             </button>
+            <button class="button button-quiet" type="button" data-expand-all>
+              展开全部
+            </button>
+            <button class="button button-quiet" type="button" data-collapse-all>
+              折叠全部
+            </button>
             <button
               class="button button-quiet"
               type="button"
@@ -81,6 +87,15 @@
         <div class="schedule-frame">
           <div class="schedule-scroller" id="formal-table" aria-live="polite"></div>
         </div>
+        <section class="unplaced-section" aria-labelledby="formal-unplaced-title">
+          <div class="subheading-row">
+            <div>
+              <h3 id="formal-unplaced-title">未排定课程</h3>
+              <p>时间或地点由选课系统另行安排的正式课程集中在这里。</p>
+            </div>
+          </div>
+          <div class="unplaced-grid" id="formal-unplaced-courses"></div>
+        </section>
       </section>
 
       <section class="module-panel" id="plan" aria-labelledby="plan-title" hidden>
