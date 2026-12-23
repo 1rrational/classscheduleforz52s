@@ -115,6 +115,37 @@
     });
   }
 
+  function teacherRuleMatchesWeek(label, week) {
+    const compact = label.replace(/\s+/g, "");
+    const ranges = [];
+    for (const match of compact.matchAll(/(\d+)[-–—](\d+)/g)) {
+      ranges.push([Number(match[1]), Number(match[2])]);
+    }
+    const withoutRanges = compact.replace(/\d+[-–—]\d+/g, "");
+    for (const match of withoutRanges.matchAll(/\d+/g)) {
+      const number = Number(match[0]);
+      ranges.push([number, number]);
+    }
+    return ranges.some(([start, end]) => week >= start && week <= end);
+  }
+
+  function selectTeachersForWeek(rules, week) {
+    const general = [];
+    const specific = [];
+    const fallback = [];
+    rules.forEach((rule) => {
+      const label = (rule.label || "").trim();
+      if (!label) {
+        general.push(rule);
+      } else if (/其余|其他/.test(label)) {
+        fallback.push(rule);
+      } else if (teacherRuleMatchesWeek(label, week)) {
+        specific.push(rule);
+      }
+    });
+    return [...general, ...(specific.length ? specific : fallback)];
+  }
+
   function createCourseSearchIndex(course) {
     const pieces = [
       course.name,
@@ -704,10 +735,10 @@
     );
     detailBody.append(weekRow);
 
-    offering.teachers.forEach((teacher) => {
+    selectTeachersForWeek(offering.teachers, state.selectedWeek).forEach((teacher) => {
       const teacherRow = createElement("p", "course-detail-row");
       teacherRow.append(
-        createElement("span", "detail-label", teacher.label || "教师"),
+        createElement("span", "detail-label", "教师"),
         createElement("span", "detail-value", teacher.text),
       );
       detailBody.append(teacherRow);
@@ -892,10 +923,10 @@
           createElement("span", "detail-value", offering.weekText),
         );
         detailBody.append(weekRow);
-        offering.teachers.forEach((teacher) => {
+        selectTeachersForWeek(offering.teachers, state.selectedWeek).forEach((teacher) => {
           const row = createElement("p", "course-detail-row");
           row.append(
-            createElement("span", "detail-label", teacher.label || "教师"),
+            createElement("span", "detail-label", "教师"),
             createElement("span", "detail-value", teacher.text),
           );
           detailBody.append(row);
