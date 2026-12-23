@@ -137,25 +137,6 @@ window.SCHEDULE_DATA = {
       ],
     },
     {
-      id: "analysis-seminar-1",
-      name: "数学分析研讨课Ⅰ",
-      category: "专业课",
-      subcategory: "专业方向课",
-      attribute: "专业课-专业方向课",
-      color: "purple",
-      status: "待定",
-      offerings: [
-        {
-          candidateLabel: "",
-          weekRanges: [],
-          weekText: "文件中未注明",
-          slots: [],
-          locations: [{ label: "", text: "文件中未注明" }],
-          teachers: [{ label: "", text: "文件中未注明" }],
-        },
-      ],
-    },
-    {
       id: "culture-course",
       name: "文化课",
       category: "通识课",
@@ -166,6 +147,7 @@ window.SCHEDULE_DATA = {
       offerings: [
         {
           candidateLabel: "9-10节方案",
+          selected: true,
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [{ day: 2, start: 9, end: 10 }],
@@ -177,6 +159,7 @@ window.SCHEDULE_DATA = {
         },
         {
           candidateLabel: "11-12节方案",
+          selected: false,
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [{ day: 2, start: 11, end: 12 }],
@@ -199,6 +182,7 @@ window.SCHEDULE_DATA = {
       offerings: [
         {
           candidateLabel: "5-6节方案",
+          selected: false,
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [{ day: 1, start: 5, end: 6 }],
@@ -207,6 +191,7 @@ window.SCHEDULE_DATA = {
         },
         {
           candidateLabel: "7-8节方案",
+          selected: true,
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [{ day: 1, start: 7, end: 8 }],
@@ -263,12 +248,22 @@ window.SCHEDULE_DATA = {
       status: "已提供",
       offerings: [
         {
-          candidateLabel: "",
+          candidateLabel: "候选 1",
+          selected: false,
           weekRanges: [[1, 8]],
           weekText: "第1-8周",
           slots: [{ day: 5, start: 3, end: 4 }],
           locations: [{ label: "", text: "八113" }],
           teachers: [{ label: "", text: "潘珊珊" }],
+        },
+        {
+          candidateLabel: "候选 2",
+          selected: true,
+          weekRanges: [[1, 8]],
+          weekText: "第1-8周",
+          slots: [{ day: 5, start: 3, end: 4 }],
+          locations: [{ label: "", text: "八107" }],
+          teachers: [{ label: "", text: "魏炜" }],
         },
       ],
     },
@@ -342,6 +337,7 @@ window.SCHEDULE_DATA = {
       offerings: [
         {
           candidateLabel: "候选 1",
+          selected: true,
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [{ day: 5, start: 5, end: 6 }],
@@ -356,6 +352,7 @@ window.SCHEDULE_DATA = {
         },
         {
           candidateLabel: "候选 2",
+          selected: false,
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [{ day: 5, start: 5, end: 6 }],
@@ -409,6 +406,7 @@ window.SCHEDULE_DATA = {
       offerings: [
         {
           candidateLabel: "候选 1",
+          selected: true,
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [
@@ -423,6 +421,7 @@ window.SCHEDULE_DATA = {
         },
         {
           candidateLabel: "候选 2",
+          selected: false,
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [
@@ -448,6 +447,7 @@ window.SCHEDULE_DATA = {
       offerings: [
         {
           candidateLabel: "候选 1",
+          selected: true,
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [
@@ -462,6 +462,7 @@ window.SCHEDULE_DATA = {
         },
         {
           candidateLabel: "候选 2",
+          selected: false,
           weekRanges: [[1, 16]],
           weekText: "第1-16周",
           slots: [
@@ -491,7 +492,7 @@ window.SCHEDULE_DATA = {
     },
     {
       title: "通识课-选修（4）：计算机",
-      items: ["算法与程序设计（C）（优先刘玉铭老师）", "人工智能通识A"],
+      items: ["算法与程序设计（C）（优先刘玉铭老师）", "人工智能通识A（优先402教室）"],
     },
     {
       title: "通识课-选修（1）：思政理论",
@@ -525,6 +526,10 @@ window.SCHEDULE_DATA = {
     "若同一门课有两个或多个时间/地点/教师，但未写“优先选……”，则二者并列，正式选课时选择其一即可。",
 
   changelog: [
+    {
+      updatedAt: "2026-12-23 22:09",
+      summary: "填入正式选课结果并生成正式课程表，课程列表仅保留选上的 16 门课程，计划表继续保留全部候选并移除研讨课。",
+    },
     {
       updatedAt: "2026-12-23 12:02",
       summary: "同步游泳课程移除与计算机选课优先级，并按当前周对课程表中的教师信息进行筛选显示。",
