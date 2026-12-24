@@ -499,7 +499,9 @@ a {
 }
 
 .course-schedule-cell {
-  padding: 0.22rem;
+  --course-cell-padding: 0.22rem;
+  position: relative;
+  padding: var(--course-cell-padding);
   vertical-align: top;
   background: #fbfaf6;
 }
@@ -510,6 +512,20 @@ a {
   gap: 0.26rem;
   height: 100%;
   min-height: 100%;
+}
+
+.course-card-sizer {
+  height: auto !important;
+  min-height: 0 !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.course-card-stack-live {
+  position: absolute;
+  inset: var(--course-cell-padding);
+  height: auto !important;
+  min-height: 0 !important;
 }
 
 .same-time-alternatives {
@@ -1577,7 +1593,8 @@ body.has-fullscreen {
 }
 
 .module-panel.is-fullscreen .course-schedule-cell {
-  padding: 0.14rem;
+  --course-cell-padding: 0.14rem;
+  padding: var(--course-cell-padding);
 }
 
 .module-panel.is-fullscreen .course-card {
@@ -1951,7 +1968,8 @@ body.has-fullscreen {
   }
 
   .module-panel.is-fullscreen .course-schedule-cell {
-    padding: 0.08rem;
+    --course-cell-padding: 0.08rem;
+    padding: var(--course-cell-padding);
   }
 
   .module-panel.is-fullscreen .course-card-stack {

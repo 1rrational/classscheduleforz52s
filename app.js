@@ -442,6 +442,7 @@
     }
     if (!force && panel.dataset.fullscreenFitReady === "true") {
       table.style.zoom = panel.dataset.fullscreenScale || "";
+      window.requestAnimationFrame(() => stretchCourseCards(panel));
       return;
     }
 
@@ -464,6 +465,7 @@
     table.style.zoom = String(Math.max(0.3, scale));
     panel.dataset.fullscreenScale = table.style.zoom;
     panel.dataset.fullscreenFitReady = "true";
+    window.requestAnimationFrame(() => stretchCourseCards(panel));
   }
 
   function fitActiveFullscreen(force = false) {
@@ -762,35 +764,25 @@
     return card;
   }
 
-  function stretchCourseCards(container = document) {
-    const cells = [
-      ...container.querySelectorAll(".course-schedule-cell .course-card-stack"),
-    ].map((stack) => stack.closest(".course-schedule-cell"));
-
-    cells.forEach((cell) => {
-      const stack = cell.querySelector(".course-card-stack");
-      if (stack) {
-        stack.style.height = "";
-      }
-    });
-
-    const table = container.querySelector?.(".schedule-grid");
-    if (table) {
-      void table.offsetHeight;
-    }
-
-    cells.forEach((cell) => {
-      const stack = cell.querySelector(".course-card-stack");
-      if (!stack) {
+  function syncCourseCardSizers(container = document) {
+    container.querySelectorAll(".course-schedule-cell").forEach((cell) => {
+      const live = cell.querySelector(".course-card-stack-live");
+      const sizer = cell.querySelector(".course-card-sizer");
+      if (!live || !sizer) {
         return;
       }
-      const style = getComputedStyle(cell);
-      const availableHeight =
-        cell.getBoundingClientRect().height -
-        Number.parseFloat(style.paddingTop) -
-        Number.parseFloat(style.paddingBottom);
-      stack.style.height = `${Math.max(availableHeight, stack.scrollHeight)}px`;
+      const liveDetails = [...live.querySelectorAll("details")];
+      const sizerDetails = [...sizer.querySelectorAll("details")];
+      liveDetails.forEach((details, index) => {
+        if (sizerDetails[index]) {
+          sizerDetails[index].open = details.open;
+        }
+      });
     });
+  }
+
+  function stretchCourseCards(container = document) {
+    syncCourseCardSizers(container);
   }
 
   function renderCourseSchedule(containerId, selectedOnly = false) {
@@ -860,7 +852,13 @@
             alternatives.append(list);
             stack.append(alternatives);
           }
-          cell.append(stack);
+          stack.classList.add("course-card-stack-live");
+          const sizer = stack.cloneNode(true);
+          sizer.classList.remove("course-card-stack-live");
+          sizer.classList.add("course-card-sizer");
+          sizer.inert = true;
+          sizer.setAttribute("aria-hidden", "true");
+          cell.append(sizer, stack);
           row.append(cell);
 
           for (let offset = 1; offset < rowSpan; offset += 1) {
